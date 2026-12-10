@@ -14,7 +14,7 @@ data product, no tile server.
    `hpxBoundary`).
 2. **Fetch + decode** — read each cell from the face archive
    (`pmtiles`) and decode its face-coordinate MVT
-   (`@ortho-earth/core/decode`).
+   (`decode.js`, in this folder).
 3. **Convert** — every vertex from face coordinates to lon/lat
    (`convert.js`), with midpoint subdivision of edges whose true
    midpoint deviates from the straight interpolation by more than
@@ -85,14 +85,27 @@ this data (max midpoint deviation 0.0038 m vs ~0.097 m tolerance).
 
 ## Dependencies
 
-- `pmtiles` (archive reading), `vt-pbf` (MVT encoding).
-- `@ortho-earth/core/decode` for the face-coordinate MVT decoder.
-- `healpix.js` in this folder re-exports the HEALPix math from the
-  `@ortho-earth/core` dist build by path (its exports map does not
-  expose those subpaths). Those two files are the adapter's only
-  HEALPix dependency; for extraction, replace them with any
-  NESTED implementation matching healpy (`lonLatToNest` =
-  `healpy.ang2pix(nest=True, lonlat=True)`).
+- `pmtiles` (archive reading), `vt-pbf` (MVT encoding). Nothing
+  else: the HEALPix NESTED math (`healpix.js`, from the
+  published HEALPix geometry) and the MVT decoder (`decode.js`,
+  from the MVT 2.1 specification) are implemented in this
+  folder. The adapter therefore does not depend on the
+  ortho-earth engine at all — it is an independent second
+  reader of the bundle, and the libre edition builds and runs
+  with `@ortho-earth/*` absent (verified 2026-12-11). Output
+  equivalence with the previous borrowed implementation was
+  checked cell-by-cell over the production bundle (864 cells,
+  701,389 features, byte-identical decodes) and over the full
+  sphere for the cell math (neighbours and boundaries exact;
+  `lonLatToNest` disagreements only on exact cell-boundary
+  ties at order ≥ 14, 79 in 1.4M samples).
+
+  License note: this repository as a whole stays GPL-3.0
+  because the ortho edition bundles the GPL-3.0
+  `@ortho-earth/globe` engine. The adapter folder itself no
+  longer contains or requires GPL code, so extracting it under
+  a different license is now a decision the owner can make,
+  not a rewrite.
 
 ## Usage
 

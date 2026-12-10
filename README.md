@@ -32,7 +32,10 @@ data — the backdrop is a plain land colour.
   cells into Web-Mercator z/x/y vector tiles on the fly
   (order = round(Z − 2 + s) for the concentration shift s,
   clamped to 12–14, with the style shifted by the same s;
-  decoded + converted cells are cached per cell). Two styles:
+  decoded + converted cells are cached per cell). The
+  adapter's HEALPix math and MVT decoder are implemented in
+  this repository, so the libre edition is an independent
+  second reader with no ortho-earth dependency. Two styles:
   the hand-written style in `src/libre/style.js`, and dwg7's
   **bvmap-koicha-nightsky** fetched from stars.optgeo.org with
   its source repointed at the adapter — its glyph endpoint

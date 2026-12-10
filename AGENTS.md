@@ -19,7 +19,10 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
   bvmap-koicha-nightsky style repointed at the adapter.
 - `src/hpx-source/` — the MapLibre protocol adapter (cover,
   convert, encode, concentration shift). Independent module;
-  keep it extractable. `src/libre/shift-style.js` shifts a
+  keep it extractable. Since 2026-12-11 its HEALPix math
+  (`healpix.js`) and MVT decoder (`decode.js`) are implemented
+  in-repo; it must not regain an `@ortho-earth/*` dependency
+  (the libre edition is the independent second reader). `src/libre/shift-style.js` shifts a
   style's zoom dependence by the same concentration shift.
 - `public/bundle/` — the bundle catalog (`index.json`) and the
   face archive as base64 parts. `public/sw.js` — the delivery
@@ -105,7 +108,10 @@ unless a cleanup route is agreed.
 ## License and attribution
 
 GPL-3.0 (see LICENSE) — the site bundles the GPL-3.0
-`@ortho-earth/globe` engine, same arrangement as hfu/tet. Data
+`@ortho-earth/globe` engine (ortho edition), same arrangement
+as hfu/tet. The libre edition and `src/hpx-source/` contain no
+ortho-earth code since 2026-12-11; the repository license
+stays GPL-3.0 because of the ortho edition. Data
 attribution is separate and must stay visible in both editions:
 国土地理院最適化ベクトルタイルを加工した bvmap-koicha（dwg7）.
 EqualTiles specification is CC BY 4.0. Nightsky glyphs and

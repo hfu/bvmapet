@@ -41,7 +41,7 @@
 //   bundle it produces tile bytes. It can be lifted out of this
 //   repository as-is (see README.md in this folder).
 import { PMTiles } from "pmtiles";
-import { decodeMVT } from "@ortho-earth/core/decode";
+import { decodeMVT } from "./decode.js";
 import { cellOf } from "./healpix.js";
 import { coverCells } from "./cover.js";
 import { convertCell } from "./convert.js";
