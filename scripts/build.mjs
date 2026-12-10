@@ -3,8 +3,10 @@
 //   docs/index.html   the entry page (repo-root index.html)
 //   docs/ortho/       the ortho edition (vite.config.js)
 //   docs/libre/       the libre edition (vite.libre.config.js)
-//   docs/sw.js        the tile-delivery service worker (site-root scope)
-//   docs/bundle/      the shared EqualTiles bundle (public/bundle/)
+//   docs/sw.js        the tile-delivery service worker (site-root scope;
+//                     proxies ortho archive requests to depot.optgeo.org)
+//   docs/bundle/      the bundle catalog index.json (public/bundle/);
+//                     archives themselves live on depot since 2026-12-11
 //
 // The two vite builds own their own subdirectories; this script
 // runs them and then copies the site-root statics.

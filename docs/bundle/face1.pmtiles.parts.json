@@ -25,5 +25,6 @@
       "chars": 1070060
     }
   ],
-  "note": "The archive is a binary and the repository push path (GitHub connector push_files) carries UTF-8 text only, so the archive is stored as base64 text parts. sw.js reassembles it in the browser and answers Range requests. See README.md."
+  "note": "The archive is a binary and the repository push path (GitHub connector push_files) carries UTF-8 text only, so the archive is stored as base64 text parts. sw.js reassembles it in the browser and answers Range requests. See README.md.",
+  "superseded": "2026-12-11: delivery moved to stars (https://depot.optgeo.org/equaltiles-sapporo-face1.pmtiles, 13942498 B, sha256 87f3b6de28c8329dd5c345924df9bdbeae6a01e6bd9989ce70f5e98d57e2948f; attribution metadata differs from the archive these parts reassemble). The parts remain in the repository because the push path cannot delete files; nothing reads them."
 }

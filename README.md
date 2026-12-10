@@ -69,17 +69,25 @@ reader cost, the concentration concept, the Syowa Station case
 
 ## How the bundle travels
 
-`docs/bundle/` holds the bundle catalog (`index.json`) and the face
-archive, shared by both editions. The archive `face1.pmtiles` is a
-~14 MB binary, and this repository's push path (the GitHub connector's
-`push_files`) carries UTF-8 text only, so the archive is stored as
-base64 text parts (`face1.pmtiles.b64-0..4`, manifest in
-`face1.pmtiles.parts.json`). At runtime, `sw.js` (a service worker
-registered at the site root, so its scope covers both editions)
-reassembles the parts, checks the SHA-256, caches the bytes, and
-answers the readers' HTTP Range requests. If a real `face1.pmtiles`
-is ever hosted next to the parts, the worker detects it and steps
-aside.
+Since 2026-12-11 the archives are hosted on **stars**, the
+owner's Raspberry Pi, at depot.optgeo.org:
+`equaltiles-sapporo-face1.pmtiles` (13,942,498 B) and
+`equaltiles-syowa-face8.pmtiles` (1,626,978 B, the Syowa Station
+bundle of [syowa.md](syowa.md)), each with a
+`<name>.manifest.json` beside it. Depot answers HTTP Range with
+CORS, so both readers fetch only the cells they draw.
+
+The libre edition reads the depot URL directly. The ortho
+engine's catalog contract fetches `<base>/index.json` and then a
+bare filename under the same base, so it cannot name the depot
+URL: the catalog stays on this site (`docs/bundle/index.json`)
+and `sw.js` (a service worker at the site root) proxies the
+archive requests it names to depot. Before 2026-12-11 the
+archive travelled as base64 text parts reassembled by that
+worker, because this repository's push path carries UTF-8 text
+only; the parts remain in the repository, unreferenced, because
+the push path cannot delete files. Decision record:
+[delivery.md](delivery.md).
 
 ## Build
 

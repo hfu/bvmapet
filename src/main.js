@@ -7,15 +7,18 @@
 // coordinates, MVT; features split at source tile boundaries
 // were stitched before cell assignment).
 //
-// The bundle sits at the site root under ../bundle/ (index.json +
-// face1.pmtiles), shared with the MapLibre edition. The archive is a
-// ~13 MB binary and the repository's push path carries text only, so
-// it travels as base64 text parts and a service worker (../sw.js,
-// scope = the site root) reassembles it and answers the engine's
-// HTTP Range requests. Nothing here waits on the network before
-// createGlobe except that worker's registration: the attribution is a
-// constant, not a fetch (a lesson from tet, where reading a catalog
-// for its attribution text delayed engine startup).
+// The bundle archive is hosted on stars (the owner's Raspberry
+// Pi) at depot.optgeo.org since 2026-12-11. This engine's catalog
+// contract (createHpxVtSource) fetches <base>/index.json and then
+// <base>/<file> with a bare filename, so it cannot name the depot
+// URL directly: the catalog stays on this site under ../bundle/,
+// and a service worker (../sw.js, scope = the site root) proxies
+// the archive requests it names to depot, passing Range through.
+// The libre edition reads depot directly and needs no worker.
+// Nothing here waits on the network before createGlobe except
+// that worker's registration: the attribution is a constant, not
+// a fetch (a lesson from tet, where reading a catalog for its
+// attribution text delayed engine startup).
 
 import { createGlobe } from "@ortho-earth/globe";
 import { bvmapStyle } from "./bvmap-style.js";
@@ -38,7 +41,7 @@ const BUNDLE_ATTRIBUTION =
 
 // Register the tile-delivery service worker and wait until it
 // controls this page, so the engine's Range requests for
-// bundle/face1.pmtiles are answered from the reassembled archive.
+// bundle/equaltiles-sapporo-face1.pmtiles are proxied to depot.
 // Resolves false when service workers are unavailable; the globe then
 // starts anyway and the bundle simply does not load.
 async function prepareDelivery() {
@@ -66,7 +69,7 @@ async function prepareDelivery() {
 
 const delivered = await prepareDelivery();
 if (!delivered)
-	console.warn("[bvmapet] service worker not controlling; bundle/face1.pmtiles will not be served from parts");
+	console.warn("[bvmapet] service worker not controlling; bundle archive requests will not be proxied to depot");
 boot?.step("delivery");
 
 let map;

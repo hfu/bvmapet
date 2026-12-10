@@ -24,9 +24,11 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
   in-repo; it must not regain an `@ortho-earth/*` dependency
   (the libre edition is the independent second reader). `src/libre/shift-style.js` shifts a
   style's zoom dependence by the same concentration shift.
-- `public/bundle/` — the bundle catalog (`index.json`) and the
-  face archive as base64 parts. `public/sw.js` — the delivery
-  service worker. The build copies both into `docs/`.
+- `public/bundle/` — the bundle catalog (`index.json`) for the
+  ortho engine, plus the unreferenced base64 parts from the
+  pre-depot delivery (see Delivery). `public/sw.js` — the
+  delivery service worker (depot proxy for the ortho edition).
+  The build copies both into `docs/`.
 - `scripts/build.mjs` — `npm run build` builds both editions and
   assembles `docs/`.
 - `tools/` — the bake recipe (`tools/README.md`): `bake.mjs`
@@ -36,10 +38,12 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
 
 ## The bundle
 
-One PMTiles archive per face (`face1.pmtiles`, face 1, orders
-11–14), MVT inside, face coordinates (x = ix north-east,
-y = iy north-west, **y up**), extent 4096. Sapporo 10 km × 10 km
-around the station; outside the box there is no data.
+One PMTiles archive per face, orders 11–14, MVT inside, face
+coordinates (x = ix north-east, y = iy north-west, **y up**),
+extent 4096. Published on depot (see Delivery):
+`equaltiles-sapporo-face1.pmtiles` (Sapporo 10 km × 10 km around
+the station; outside the box there is no data) and
+`equaltiles-syowa-face8.pmtiles` (Syowa Station, [syowa.md](syowa.md)).
 
 Bake rules (production is `tools/bake.mjs`; see
 [tools/README.md](tools/README.md) for the recipe):
@@ -65,24 +69,39 @@ Bake rules (production is `tools/bake.mjs`; see
   seam-edge accounting (remaining seam edges = fetch-range edge
   + rounding mismatches only).
 
-## Delivery: base64 parts + service worker
+## Delivery: stars (depot.optgeo.org) since 2026-12-11
 
-The archive is a ~13 MB binary. This repository's push path (the
-GitHub connector's `push_files`) carries UTF-8 text only, single
-files up to ~5.27 MB, 16 MiB per call. So the archive is stored
-as base64 text parts (`face1.pmtiles.b64-0..4`, manifest in
-`face1.pmtiles.parts.json`) in both `public/bundle/` and
-`docs/bundle/`, and `sw.js` (registered at the site root, scope
-covering both editions) reassembles it, verifies SHA-256, caches
-the bytes, and answers HTTP Range requests. If a real
-`face1.pmtiles` is ever hosted next to the parts, the worker
-probes for it and steps aside.
+The archives are hosted on stars, the owner's Raspberry Pi:
+`https://depot.optgeo.org/equaltiles-sapporo-face1.pmtiles`
+(13,942,498 B) and `…/equaltiles-syowa-face8.pmtiles`
+(1,626,978 B), each with a `<name>.manifest.json` beside it
+(SHA-256, bytes, order range, attribution). Depot answers Range
+206 with CORS `*`. Decision record and update rules:
+[delivery.md](delivery.md).
 
-When replacing the bundle, update **all** of: the parts in
-`public/bundle/`, `face1.pmtiles.parts.json`, `index.json`, and
-in `public/sw.js` the `PARTS` list, `BYTES`, `SHA256`, and
-`CACHE_NAME` (bump the version, or returning visitors keep the
-old archive). Then rebuild so `docs/` matches.
+- The **libre edition** reads the depot URL directly
+  (`ARCHIVE_URL` in `src/libre/main.js`). No service worker.
+- The **ortho edition** cannot: the engine's catalog contract
+  (`createHpxVtSource`) fetches `<base>/index.json` then
+  `<base>/<file>` with a bare filename, so an absolute depot URL
+  cannot be expressed. The catalog therefore stays on the site
+  (`public/bundle/index.json`, faces 1 and 8), and `sw.js`
+  (site-root scope) proxies the archive requests it names to
+  depot, passing the Range header through. That proxy is the
+  worker's only job; retire it if the engine ever accepts
+  absolute archive URLs.
+- **Update rule**: never replace an archive under the same name
+  (depot allows up to 4 h of cache; mixed old/new Ranges would
+  corrupt reads). Publish changed content under a versioned
+  name, `equaltiles-<region>-face<N>-<sha256 first 8>.pmtiles`,
+  then point `index.json`, `public/sw.js`, and the libre
+  `ARCHIVE_URL` at it and rebuild. Publishing itself is done on
+  the owner's Mac / stars side from a bundle + manifest pair;
+  this repository only references the result.
+- The base64 parts (`face1.pmtiles.b64-0..4` in `public/bundle/`
+  and `docs/bundle/`, manifest `face1.pmtiles.parts.json`) are
+  the pre-depot delivery. Nothing reads them; they remain only
+  because the push path cannot delete files.
 
 ## Build and push
 
@@ -94,11 +113,9 @@ npm run build   # both editions + docs/ assembly
 Pushing is by snapshot (`github push-files` with a paths
 manifest; see the connector's snapshot-push procedure). Practical
 limits: ~5.27 MB per file, 16 MiB and 2,000 files per call, UTF-8
-text only, no deletions. The bundle parts alone are ~17.5 MB in
-`public/` and again in `docs/`, so a bundle replacement takes
-several calls (one part per call: two parts totalling 5.4 MB
-already drew an HTTP 413 on 2026-12-10, while a single 4.38 MB
-part passes). Record each
+text only, no deletions. (Bundle replacement no longer goes
+through this path — archives publish to depot; see Delivery.)
+Record each
 confirmed commit in the adjacent sync record
 (`../bvmapet.muse-github-snapshot-sync.json`), never inside the
 repo. Merges are the owner's; agents push to main only as

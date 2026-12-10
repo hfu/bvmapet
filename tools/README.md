@@ -28,17 +28,14 @@ node tools/bake.mjs \
 node tools/verify.mjs --dir /tmp/bvmapet-bundle \
   --bbox 141.28925,43.02363,141.41235,43.11357
 
-# 3. Deliver: split the archive into base64 parts for the
-#    text-only push path and update the service worker.
-node tools/split-bundle.mjs \
-  --archive /tmp/bvmapet-bundle/face1.pmtiles \
-  --index /tmp/bvmapet-bundle/index.json \
-  --out public/bundle \
-  --sw public/sw.js \
-  --cache-name bvmapet-bundle-v3
+# 3. Deliver: archives publish to stars (depot.optgeo.org)
+#    since 2026-12-11 — hand the bundle + manifest pair to the
+#    stars side under a versioned name, then point index.json,
+#    public/sw.js, and the libre ARCHIVE_URL at it
+#    (see ../delivery.md and ../AGENTS.md). The old base64
+#    split-bundle.mjs path is retired.
 
-# 4. Rebuild the site so docs/ matches, then push
-#    (bundle parts one file per push call; see AGENTS.md).
+# 4. Rebuild the site so docs/ matches, then push.
 npm run build
 ```
 
@@ -111,8 +108,8 @@ baked building vertices back to the stitched source geometry).
   Target cells with no features are written as valid empty
   tiles.
 - `verify.mjs` — bundle verification (above).
-- `split-bundle.mjs` — base64 split + service-worker update
-  for delivery.
+- `split-bundle.mjs` — retired: base64 split + service-worker
+  update from the pre-depot delivery (kept for the record).
 - `repack-metadata.mjs` — rewrite an archive's metadata JSON
   (attribution / description / name) without touching tile
   data, e.g. to align the embedded attribution with a delivery

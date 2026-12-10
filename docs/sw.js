@@ -1,132 +1,59 @@
 /* bvmapet tile delivery.
  *
- * The EqualTiles bundle's archive (bundle/face1.pmtiles, ~13 MB) is a
- * binary, and this repository's push path (the GitHub connector's
- * push_files) carries UTF-8 text only. The archive is therefore
- * stored as base64 text parts (bundle/face1.pmtiles.b64-0..3, see
- * bundle/face1.pmtiles.parts.json) and this service worker
- * reassembles it in the browser, verifies its SHA-256, and answers
- * the engine's HTTP Range requests for the archive from the
- * reassembled bytes (kept in Cache Storage across visits).
+ * The EqualTiles bundle archives are hosted on stars (the owner's
+ * Raspberry Pi) at depot.optgeo.org, published 2026-12-11:
  *
- * If a real face1.pmtiles is ever served next to the parts (proper
- * hosting), the worker probes for it once per session and steps
- * aside, so this shim retires itself.
+ *   https://depot.optgeo.org/equaltiles-sapporo-face1.pmtiles
+ *   https://depot.optgeo.org/equaltiles-syowa-face8.pmtiles
+ *
+ * The libre edition reads the depot URL directly and needs no
+ * worker. The ortho edition's engine (@ortho-earth/core
+ * createHpxVtSource) has a fixed contract: it fetches
+ * <base>/index.json and then <base>/<file>, where <file> must be a
+ * bare *.pmtiles filename from the catalog — an absolute URL to
+ * another origin cannot be expressed. So the catalog (index.json)
+ * stays on this site under bundle/, and this worker proxies the
+ * archive requests it names to depot, passing the Range header
+ * through (depot answers 206 with CORS *). That is the worker's
+ * only job now.
+ *
+ * History: until 2026-12-11 the archive travelled as base64 text
+ * parts (bundle/face1.pmtiles.b64-0..4) because the repository
+ * push path carries UTF-8 text only, and this worker reassembled
+ * it in the browser. The parts remain in the repository — the
+ * push path cannot delete files — but nothing reads them. The
+ * legacy path bundle/face1.pmtiles is proxied to the Sapporo
+ * archive so stale cached pages keep working.
  */
 
-const PARTS = ["face1.pmtiles.b64-0", "face1.pmtiles.b64-1", "face1.pmtiles.b64-2", "face1.pmtiles.b64-3", "face1.pmtiles.b64-4"];
-const BYTES = 13942544;
-const SHA256 = "6ac29e4909861d007f4da82334630e70b3764630b4d555444f4290e5064072cc";
-const CACHE_NAME = "bvmapet-bundle-v3";
-const CACHE_KEY = "https://bvmapet.invalid/face1.pmtiles.bin";
-const ARCHIVE_PATH = "/bundle/face1.pmtiles";
-
-let bytesPromise = null;
-let realFile = null; // null = not probed yet
+const DEPOT = "https://depot.optgeo.org/";
+const ARCHIVES = {
+	"equaltiles-sapporo-face1.pmtiles": DEPOT + "equaltiles-sapporo-face1.pmtiles",
+	"equaltiles-syowa-face8.pmtiles": DEPOT + "equaltiles-syowa-face8.pmtiles",
+	// Legacy name from the base64-parts era.
+	"face1.pmtiles": DEPOT + "equaltiles-sapporo-face1.pmtiles",
+};
+const OLD_CACHES = ["bvmapet-bundle-v3"];
 
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
-
-async function loadBytes() {
-	if (!bytesPromise) {
-		bytesPromise = (async () => {
-			const cache = await caches.open(CACHE_NAME);
-			const hit = await cache.match(CACHE_KEY);
-			if (hit) {
-				const cached = new Uint8Array(await hit.arrayBuffer());
-				if (cached.byteLength === BYTES) return cached;
-			}
-			const base = new URL("bundle/", self.registration.scope).href;
-			let b64 = "";
-			for (const part of PARTS) {
-				const r = await fetch(base + part);
-				if (!r.ok) throw new Error(`bundle part ${part}: HTTP ${r.status}`);
-				b64 += await r.text();
-			}
-			const bin = atob(b64.replace(/\s+/g, ""));
-			const bytes = new Uint8Array(bin.length);
-			for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-			if (bytes.byteLength !== BYTES)
-				throw new Error(`bundle size ${bytes.byteLength}, expected ${BYTES}`);
-			const digest = await crypto.subtle.digest("SHA-256", bytes);
-			const hex = [...new Uint8Array(digest)]
-				.map((x) => x.toString(16).padStart(2, "0"))
-				.join("");
-			if (hex !== SHA256) throw new Error("bundle sha256 mismatch");
-			await cache.put(
-				CACHE_KEY,
-				new Response(bytes, {
-					headers: { "Content-Type": "application/octet-stream" },
-				}),
-			);
-			return bytes;
-		})();
-	}
-	return bytesPromise;
-}
-
-function rangeResponse(bytes, rangeHeader) {
-	const total = bytes.byteLength;
-	const headers = {
-		"Content-Type": "application/octet-stream",
-		"Accept-Ranges": "bytes",
-	};
-	if (!rangeHeader)
-		return new Response(bytes, {
-			status: 200,
-			headers: { ...headers, "Content-Length": total },
-		});
-	const m = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
-	if (!m)
-		return new Response(null, {
-			status: 416,
-			headers: { "Content-Range": `bytes */${total}` },
-		});
-	let start, end;
-	if (m[1] === "") {
-		const n = Number(m[2]);
-		start = Math.max(0, total - n);
-		end = total - 1;
-	} else {
-		start = Number(m[1]);
-		end = m[2] === "" ? total - 1 : Math.min(Number(m[2]), total - 1);
-	}
-	if (start > end || start >= total)
-		return new Response(null, {
-			status: 416,
-			headers: { "Content-Range": `bytes */${total}` },
-		});
-	const slice = bytes.subarray(start, end + 1);
-	return new Response(slice, {
-		status: 206,
-		headers: {
-			...headers,
-			"Content-Range": `bytes ${start}-${end}/${total}`,
-			"Content-Length": slice.byteLength,
-		},
-	});
-}
+self.addEventListener("activate", (event) =>
+	event.waitUntil(
+		(async () => {
+			// Drop the reassembled-archive cache from the parts era.
+			for (const name of OLD_CACHES) await caches.delete(name);
+			await self.clients.claim();
+		})(),
+	),
+);
 
 self.addEventListener("fetch", (event) => {
 	if (event.request.method !== "GET") return;
 	const url = new URL(event.request.url);
-	if (!url.pathname.endsWith(ARCHIVE_PATH)) return;
-	event.respondWith(
-		(async () => {
-			if (realFile === null) {
-				try {
-					const probe = await fetch(event.request.url, {
-						headers: { Range: "bytes=0-0" },
-					});
-					realFile = probe.status === 200 || probe.status === 206;
-					if (probe.body) probe.body.cancel().catch(() => {});
-				} catch {
-					realFile = false;
-				}
-			}
-			if (realFile) return fetch(event.request);
-			const bytes = await loadBytes();
-			return rangeResponse(bytes, event.request.headers.get("Range"));
-		})(),
-	);
+	const name = url.pathname.split("/").pop();
+	const target = ARCHIVES[name];
+	if (!target || !url.pathname.includes("/bundle/")) return;
+	const headers = {};
+	const range = event.request.headers.get("Range");
+	if (range) headers.Range = range;
+	event.respondWith(fetch(target, { headers }));
 });

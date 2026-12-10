@@ -1,6 +1,52 @@
-# 配信方式の代替調査
+# 配信方式
 
-2026-12-11。現行の配信は暫定策である：束（`face1.pmtiles`、
+## 決定：Pi 配信（depot.optgeo.org）を採用（2026-12-11）
+
+Fujimura の決定により、束の配信は自前配信（stars、Raspberry
+Pi）へ移行した。2026-12-11 に次の2束を公開済みである。
+
+- `https://depot.optgeo.org/equaltiles-sapporo-face1.pmtiles`
+  （13,942,498 B、SHA-256 `87f3b6de…`、order 11–14、974タイル）
+- `https://depot.optgeo.org/equaltiles-syowa-face8.pmtiles`
+  （1,626,978 B、SHA-256 `78dd17cb…`、order 11–14、108タイル）
+- マニフェストは同じ場所の `<名前>.manifest.json`
+  （SHA-256、バイト数、order 範囲、出典表記）。
+
+depot は Range 206、CORS `*`、OPTIONS 204 を確認済みで、全体
+取得の SHA-256 もマニフェストと一致する。Martin にも同じ名前
+で自動登録される（TileJSON は `stars.optgeo.org/<名前>`。タイル
+番地は HEALPix であり Web メルカトルではない）。
+
+サイト側の読み方は2通りである。libre 版は depot の URL を
+直接読む。ortho 版のエンジン（`createHpxVtSource`）は
+`<base>/index.json` と裸のファイル名という目録契約のため絶対
+URL を指せず、目録 `index.json` はサイト側（`docs/bundle/`）
+に残し、`sw.js` が目録の指す束リクエストを depot へ Range
+ごとプロキシする。エンジンが絶対 URL を受け付けるようになれば
+SW は退役できる。
+
+base64 部品＋SW 再構成の旧方式は終了した。部品ファイル
+（`face1.pmtiles.b64-0..4`）は push 経路で削除できないため
+リポジトリに残るが、サイトは読まない。
+
+### 今後の更新規則
+
+- 内容を変えるときは、版が分かる新しいファイル名にする：
+  `equaltiles-<地域>-face<N>-<ハッシュ先頭8桁>.pmtiles`。
+  depot は最長4時間のキャッシュを許すため、同じ名前で
+  差し替えると新旧の Range が混ざる可能性がある。同名の
+  上書き・削除はしない。
+- 公開は束とマニフェストの組を stars 側へ渡して行う
+  （承認範囲の明記つき）。公開後、サイト側の参照
+  （`index.json`、`public/sw.js`、libre 版 `ARCHIVE_URL`）を
+  新しい名前に向けて再ビルドする。
+
+以下は決定前の代替調査（2026-12-11）であり、記録として残す。
+推奨だった GitHub Actions 方式は採用しなかった。
+
+## 代替調査（決定前）
+
+2026-12-11。当時の配信は暫定策であった：束（`face1.pmtiles`、
 約14 MBのバイナリ）は、リポジトリへの push 経路
 （GitHub connector の `push_files`）が UTF-8 テキストのみ・
 1ファイル約5.27 MBまでしか運べないため、base64 テキスト

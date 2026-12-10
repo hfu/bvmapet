@@ -1,6 +1,6 @@
 {
   "made": "2026-12-10T21:19:59.504Z",
-  "source": "bvmap-koicha (dwg7, processed from GSI optimal_bvmap), orders 11/12/13/14 at Order = Z - 2, source-tile-boundary fragments stitched before cell assignment, bbox 141.28925,43.02363,141.41235,43.11357",
+  "source": "face 1 (Sapporo): bvmap-koicha (dwg7, processed from GSI optimal_bvmap), orders 11/12/13/14 at Order = Z - 2, source-tile-boundary fragments stitched before cell assignment, bbox 141.28925,43.02363,141.41235,43.11357; face 8 (Syowa Station): GSI Antarctic topographic vector data mapped to the bvmap schema (see syowa.md)",
   "layers": [
     "WA",
     "AdmArea",
@@ -31,17 +31,25 @@
   "extent": 4096,
   "healpix": {
     "scheme": "healpix-face",
-    "face": 1,
     "tileY": "up"
   },
   "faces": [
     {
       "face": 1,
-      "file": "face1.pmtiles",
+      "file": "equaltiles-sapporo-face1.pmtiles",
       "tiles": 974,
-      "bytes": 13942544
+      "bytes": 13942498,
+      "url": "https://depot.optgeo.org/equaltiles-sapporo-face1.pmtiles"
+    },
+    {
+      "face": 8,
+      "file": "equaltiles-syowa-face8.pmtiles",
+      "tiles": 108,
+      "bytes": 1626978,
+      "url": "https://depot.optgeo.org/equaltiles-syowa-face8.pmtiles"
     }
   ],
-  "tiles": 974,
-  "bytes": 13942544
+  "tiles": 1082,
+  "bytes": 15569476,
+  "delivery": "Archives are hosted on stars at depot.optgeo.org (published 2026-12-11); this catalog stays on the site and sw.js proxies the archive requests to depot. Manifests: <name>.manifest.json next to each archive on depot."
 }
