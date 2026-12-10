@@ -2,7 +2,7 @@
 // bvmap-koicha (dwg7's denser rework of GSI's optimized vector
 // tiles) re-assigned to HEALPix equal-area cells and rendered
 // with the @ortho-earth/globe engine. Prototype: one bundle
-// (face 1, orders 12-14) holding koicha z14/z15/z16 over a
+// (face 1, orders 11-14) holding koicha z13/z14/z15/z16 over a
 // 10 km x 10 km box around Sapporo station (Order = Z - 2, face
 // coordinates, MVT; features split at source tile boundaries
 // were stitched before cell assignment).

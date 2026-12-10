@@ -1,7 +1,7 @@
 // bvmapet — bvmap in EqualTiles, libre edition (docs/libre/).
 //
 // The same bundle the ortho edition reads (bvmap-koicha baked
-// into face 1, orders 12-14, at the site root under ../bundle/;
+// into face 1, orders 11-14, at the site root under ../bundle/;
 // features split at source tile boundaries were stitched before
 // cell assignment), served to MapLibre
 // GL JS through the hpx-source protocol adapter (src/hpx-source/):
@@ -106,12 +106,12 @@ function initialShift() {
 let shift = initialShift();
 
 // The adapter: order = round(Z - 2 + s), clamped to the
-// bundle's orders 12-14, converted cells cached per cell
+// bundle's orders 11-14, converted cells cached per cell
 // (see src/hpx-source/).
 const { url: tilesUrl, handler: hpxHandler } = registerHpxProtocol(maplibregl, {
 	archive: ARCHIVE_URL,
 	face: 1,
-	minOrder: 12,
+	minOrder: 11,
 	maxOrder: 14,
 	shift,
 });

@@ -245,6 +245,21 @@ function cellsInBboxImpl(w, s, e, n, order) {
 			cand.add(lonLatToNest(Math.min(lon, e), Math.min(lat, n), order));
 	for (const [lon, lat] of [[w, s], [e, s], [w, n], [e, n]])
 		cand.add(lonLatToNest(lon, lat, order));
+	// Cells containing points of the bbox perimeter intersect the
+	// bbox by construction. Sample the perimeter densely: a cell
+	// that only clips a corner of the box can evade the
+	// straight-segment boundary test below, because cell edges
+	// are curved in lon/lat.
+	const perimeter = new Set();
+	for (let lon = w; lon <= e + 1e-12; lon += dLon * 0.05) {
+		perimeter.add(lonLatToNest(Math.min(lon, e), s, order));
+		perimeter.add(lonLatToNest(Math.min(lon, e), n, order));
+	}
+	for (let lat = s; lat <= n + 1e-12; lat += dLat * 0.05) {
+		perimeter.add(lonLatToNest(w, Math.min(lat, n), order));
+		perimeter.add(lonLatToNest(e, Math.min(lat, n), order));
+	}
+	for (const c of perimeter) cand.add(c);
 	const all = new Set(cand);
 	for (const c of cand) for (const nb of hpxNeighbors(order, c)) if (nb >= 0) all.add(nb);
 	const segInt = (ax, ay, bx, by, cx, cy, dx, dy) => {
@@ -264,7 +279,8 @@ function cellsInBboxImpl(w, s, e, n, order) {
 		return inside;
 	};
 	const intersects = (npix) => {
-		const poly = hpxBoundary(order, npix, 8);
+		if (perimeter.has(npix)) return true;
+		const poly = hpxBoundary(order, npix, 32);
 		for (const [px, py] of poly) if (px >= w && px <= e && py >= s && py <= n) return true;
 		for (const [cx, cy] of [[w, s], [e, s], [e, n], [w, n]])
 			if (ptInPoly(cx, cy, poly)) return true;

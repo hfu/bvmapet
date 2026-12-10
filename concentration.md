@@ -25,7 +25,7 @@ Concentration is a real-valued **shift s** in [−2, 0], applied
 to data and style together:
 
 ```
-data:   order = round(Z − 2 + s),   clamped to orders 12–14
+data:   order = round(Z − 2 + s),   clamped to orders 11–14
 style:  zoom dependence evaluated at Z + s
 ```
 
@@ -94,9 +94,9 @@ Mercator tiles:
 
 | display zoom | strong (s = 0) | standard (s = −1, default) | ratio | thin (s = −2) | ratio |
 |---|---|---|---|---|---|
-| Z13 | order 12, 46 cells | order 12, 46 | 1.00 | 46 | 1.00 |
-| Z14 | order 12, 24 | order 12, 24 | 1.00 | 24 | 1.00 |
-| Z15 | order 13, 19 | order 12, 7 | 0.37 (1/2.71) | 7 | 0.37 |
+| Z13 | order 11, 15 cells | order 11, 15 | 1.00 | 15 | 1.00 |
+| Z14 | order 12, 24 | order 11, 11 | 0.46 (1/2.18) | 11 | 0.46 |
+| Z15 | order 13, 19 | order 12, 7 | 0.37 (1/2.71) | order 11, 3 | 0.16 |
 | Z16 | order 14, 19 | order 13, 8 | 0.42 (1/2.38) | order 12, 5 | 0.26 |
 | Z17 | order 14, 9 | order 14, 9 | 1.00 | order 13, 4 | 0.44 |
 | Z18 | order 14, 4 | order 14, 4 | 1.00 | 4 | 1.00 |
@@ -106,12 +106,13 @@ standard (1/2.71 at Z15, 1/2.38 at Z16) is what one whole
 order step buys; between the integer presets the slider
 moves the style continuously, but loaded cell counts still
 step at half-integer s, because orders are integers. Second,
-at Z13/Z14 and Z17/Z18 the bundle's order range (12–14)
-clamps the rule, so concentration has no effect on the data
-there — the bundle, not the control, is the limit (the style
-still shifts, so appearance timing follows s even where the
-data cannot). A bundle baked over more orders would widen
-the range where concentration acts.
+at Z13 (below the ladder) and Z17/Z18 (above it) the bundle's
+order range (11–14) clamps the rule, so concentration has no
+effect on the data there — the bundle, not the control, is
+the limit (the style still shifts, so appearance timing
+follows s even where the data cannot). Order 11 (koicha z13)
+was added on 2026-12-11 so that Z14 standard and the thin
+side at Z15 sit on the ladder instead of clamping.
 
 The point stands without the numbers: scale is given, concentration
 is chosen. Naming the choice is what makes it adjustable.

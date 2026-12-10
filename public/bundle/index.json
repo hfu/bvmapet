@@ -1,29 +1,32 @@
 {
-  "made": "2026-12-10T10:38:58.483Z",
-  "source": "bvmap-koicha (dwg7, processed from GSI optimal_bvmap), z14/z15/z16 baked at orders 12/13/14 (Order = Z - 2), source-tile-boundary fragments stitched before cell assignment, Sapporo 10km x 10km",
+  "made": "2026-12-10T21:19:59.504Z",
+  "source": "bvmap-koicha (dwg7, processed from GSI optimal_bvmap), orders 11/12/13/14 at Order = Z - 2, source-tile-boundary fragments stitched before cell assignment, bbox 141.28925,43.02363,141.41235,43.11357",
   "layers": [
-    "AdmArea",
-    "AdmBdry",
-    "Anno",
-    "BldA",
-    "Cntr",
-    "RdCL",
-    "RvrCL",
-    "TpgphLine",
     "WA",
+    "AdmArea",
+    "Anno",
+    "Cntr",
+    "Cstline",
+    "RdCL",
+    "TpgphArea",
+    "AdmBdry",
+    "BldA",
+    "RvrCL",
     "SpcfArea",
+    "TpgphLine",
     "WStrL",
     "PwrTrnsmL",
+    "WStrA",
     "RailCL",
-    "StrctLine",
     "StrctArea",
+    "StrctLine",
     "RdCompt",
     "RdEdg",
     "WL",
     "WRltLine",
     "RailTrCL"
   ],
-  "minOrder": 12,
+  "minOrder": 11,
   "maxOrder": 14,
   "extent": 4096,
   "healpix": {
@@ -35,10 +38,10 @@
     {
       "face": 1,
       "file": "face1.pmtiles",
-      "tiles": 966,
-      "bytes": 13139706
+      "tiles": 974,
+      "bytes": 13942544
     }
   ],
-  "tiles": 966,
-  "bytes": 13139706
+  "tiles": 974,
+  "bytes": 13942544
 }

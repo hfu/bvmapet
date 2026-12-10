@@ -112,7 +112,7 @@ export function createHpxTileHandler(options = {}) {
 	const {
 		archive,
 		face = 1,
-		minOrder = 12,
+		minOrder = 11,
 		maxOrder = 14,
 		maxCoverCells = 512,
 		cacheCells = 384,

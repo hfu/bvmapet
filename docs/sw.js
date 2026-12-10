@@ -14,10 +14,10 @@
  * aside, so this shim retires itself.
  */
 
-const PARTS = ["face1.pmtiles.b64-0", "face1.pmtiles.b64-1", "face1.pmtiles.b64-2", "face1.pmtiles.b64-3"];
-const BYTES = 13139706;
-const SHA256 = "a788e834ea1f7ee97eecc668c1419d4f32edf9ee29d6cea2b39c6c42da34fb52";
-const CACHE_NAME = "bvmapet-bundle-v2";
+const PARTS = ["face1.pmtiles.b64-0", "face1.pmtiles.b64-1", "face1.pmtiles.b64-2", "face1.pmtiles.b64-3", "face1.pmtiles.b64-4"];
+const BYTES = 13942544;
+const SHA256 = "6ac29e4909861d007f4da82334630e70b3764630b4d555444f4290e5064072cc";
+const CACHE_NAME = "bvmapet-bundle-v3";
 const CACHE_KEY = "https://bvmapet.invalid/face1.pmtiles.bin";
 const ARCHIVE_PATH = "/bundle/face1.pmtiles";
 

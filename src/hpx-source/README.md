@@ -52,7 +52,7 @@ this data (max midpoint deviation 0.0038 m vs ~0.097 m tolerance).
 
 - **Order rule**: `order = round(Z − 2 + s)` (the bake-side
   correspondence, plus the concentration shift s), clamped
-  to `[minOrder, maxOrder]` of the bundle (12–14 here).
+  to `[minOrder, maxOrder]` of the bundle (11–14 here).
   Below the range, the coarsest cells are reprojected; above it,
   the finest cells are reprojected at the requested zoom
   (re-quantized, not stretched).
@@ -116,7 +116,7 @@ import { registerHpxProtocol } from "./hpx-source/index.js";
 const { url, handler } = registerHpxProtocol(maplibregl, {
 	archive: "https://example.org/bundle/face1.pmtiles",
 	face: 1,
-	minOrder: 12,
+	minOrder: 11,
 	maxOrder: 14,
 	shift: -1, // the default concentration shift （濃度 s)
 });

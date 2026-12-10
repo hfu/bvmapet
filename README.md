@@ -5,8 +5,8 @@ tiles (bvmap), served at stars.optgeo.org — re-assigned to
 **HEALPix** equal-area cells (EqualTiles form). One bundle, read
 by two different engines. No tile server, no API key.
 
-The bundle: face 1 (the north polar cap face), orders 12–14,
-holding koicha z14/z15/z16 over a 10 km × 10 km box around
+The bundle: face 1 (the north polar cap face), orders 11–14,
+holding koicha z13/z14/z15/z16 over a 10 km × 10 km box around
 Sapporo station (43.0686°N, 141.3508°E), baked with
 **Order = Z − 2**, face coordinates (x = ix north-east, y = iy
 north-west, y up), MVT inside. Features split at source tile
@@ -31,7 +31,7 @@ data — the backdrop is a plain land colour.
   a MapLibre `addProtocol` handler that reprojects the HEALPix
   cells into Web-Mercator z/x/y vector tiles on the fly
   (order = round(Z − 2 + s) for the concentration shift s,
-  clamped to 12–14, with the style shifted by the same s;
+  clamped to 11–14, with the style shifted by the same s;
   decoded + converted cells are cached per cell). The
   adapter's HEALPix math and MVT decoder are implemented in
   this repository, so the libre edition is an independent
@@ -71,9 +71,9 @@ reader cost, the concentration concept, the Syowa Station case
 
 `docs/bundle/` holds the bundle catalog (`index.json`) and the face
 archive, shared by both editions. The archive `face1.pmtiles` is a
-~13 MB binary, and this repository's push path (the GitHub connector's
+~14 MB binary, and this repository's push path (the GitHub connector's
 `push_files`) carries UTF-8 text only, so the archive is stored as
-base64 text parts (`face1.pmtiles.b64-0..3`, manifest in
+base64 text parts (`face1.pmtiles.b64-0..4`, manifest in
 `face1.pmtiles.parts.json`). At runtime, `sw.js` (a service worker
 registered at the site root, so its scope covers both editions)
 reassembles the parts, checks the SHA-256, caches the bytes, and

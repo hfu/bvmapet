@@ -37,21 +37,21 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
 ## The bundle
 
 One PMTiles archive per face (`face1.pmtiles`, face 1, orders
-12–14), MVT inside, face coordinates (x = ix north-east,
+11–14), MVT inside, face coordinates (x = ix north-east,
 y = iy north-west, **y up**), extent 4096. Sapporo 10 km × 10 km
 around the station; outside the box there is no data.
 
 Bake rules (production is `tools/bake.mjs`; see
 [tools/README.md](tools/README.md) for the recipe):
 
-- **Bake correspondence: Order = Z − 2** (koicha z14/15/16 →
-  orders 12/13/14). This is a ground-quantity correspondence
+- **Bake correspondence: Order = Z − 2** (koicha z13/14/15/16 →
+  orders 11/12/13/14). This is a ground-quantity correspondence
   (quantization step and simplification tolerance). Do not
   confuse it with reading-side correspondences (the ortho
   engine's LOD, style zooms, or the concentration shift), which
   each reader may choose differently.
 - Source tiles carry geometry clipped to a buffer box
-  ([−80, E+80]², E = source extent: 8192 at z14/z15, 4096 at
+  ([−80, E+80]², E = source extent: 8192 at z13/z14/z15, 4096 at
   z16). Before cell assignment, each copy is clipped to its
   tile's core and fragments split at source tile boundaries are
   **stitched** (shared seam-edge cancellation for polygons,
@@ -70,7 +70,7 @@ Bake rules (production is `tools/bake.mjs`; see
 The archive is a ~13 MB binary. This repository's push path (the
 GitHub connector's `push_files`) carries UTF-8 text only, single
 files up to ~5.27 MB, 16 MiB per call. So the archive is stored
-as base64 text parts (`face1.pmtiles.b64-0..3`, manifest in
+as base64 text parts (`face1.pmtiles.b64-0..4`, manifest in
 `face1.pmtiles.parts.json`) in both `public/bundle/` and
 `docs/bundle/`, and `sw.js` (registered at the site root, scope
 covering both editions) reassembles it, verifies SHA-256, caches
