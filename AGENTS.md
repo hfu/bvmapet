@@ -96,7 +96,9 @@ manifest; see the connector's snapshot-push procedure). Practical
 limits: ~5.27 MB per file, 16 MiB and 2,000 files per call, UTF-8
 text only, no deletions. The bundle parts alone are ~23 MB in
 `public/` and again in `docs/`, so a bundle replacement takes
-several calls (two parts per call is a safe batch). Record each
+several calls (one part per call: two parts totalling 5.4 MB
+already drew an HTTP 413 on 2026-12-10, while a single 4.38 MB
+part passes). Record each
 confirmed commit in the adjacent sync record
 (`../bvmapet.muse-github-snapshot-sync.json`), never inside the
 repo. Merges are the owner's; agents push to main only as

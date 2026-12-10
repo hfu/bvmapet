@@ -31,6 +31,24 @@
 // turns those joints into internal vertices, where the style's
 // round join applies. Intersections (endpoint degree other than
 // two), closed lines, and cycles of fragments are left alone.
+//
+// Polygon fragments are stitched the same way, by cancelling
+// exactly shared edges: buildings arrive split at HEALPix cell
+// boundaries, and the cut edge is a real ring edge in each
+// fragment, so an outline style draws a diagonal line across the
+// building. Where two single-shell fragments with identical tags
+// (and id) share an edge exactly — same endpoints, opposite
+// direction, no third fragment on that edge — the shared edges
+// cancel and the rings join into one. Measured at the reported
+// site (Z17, order 14): 14 exactly shared BldA edge pairs in the
+// centre tile and no near-miss seam (the only reversed near-miss
+// pairs were 2-unit edges, not seams), so exact matching suffices
+// and no fuzzy matching is attempted. Fragments with holes,
+// repeated vertices, ambiguous junctions (a vertex where the
+// remaining edges do not form one simple cycle), or differing
+// attributes are left as they arrived. Merging preserves area
+// exactly: the cancelled edges contribute equal and opposite
+// shoelace terms.
 import vtpbf from "vt-pbf";
 import { EXTENT } from "./convert.js";
 
@@ -123,7 +141,7 @@ function clipRing(pts) {
 			return [a[0] + t * (b[0] - a[0]), B1];
 		},
 	];
-	for (let e = 0; e < 4; e += 2) {
+	for (let e = 0; e < 8; e += 2) {
 		const inside = edges[e];
 		const inter = edges[e + 1];
 		const inp = poly;
@@ -172,7 +190,7 @@ function quantizePart(pts) {
 // stitchLineFeatures call).
 const tagsCanonicalCache = new WeakMap();
 const signatureIds = new Map();
-function lineFeatureSignatureId(f) {
+function featureSignatureId(f) {
 	const tags = f.tags ?? {};
 	let canonical = tagsCanonicalCache.get(tags);
 	if (canonical === undefined) {
@@ -207,7 +225,7 @@ export function stitchLineFeatures(features) {
 				pi,
 				feature,
 				geom,
-				signature: lineFeatureSignatureId(feature),
+				signature: featureSignatureId(feature),
 				eligible:
 					geom.length >= 2 && !samePoint(geom[0], geom[geom.length - 1]),
 				adj: [],
@@ -319,6 +337,181 @@ export function stitchLineFeatures(features) {
 	return entries.map((e) => e.feature);
 }
 
+// Join polygon fragments across exactly shared edges (see the
+// header note). A fragment is eligible only as a single shell ring
+// with no repeated vertex; the shared edge must occur exactly
+// twice in the layer, in opposite directions, in two eligible
+// fragments with identical tags and id. A connected group of
+// fragments merges only if cancelling its shared edges leaves one
+// simple cycle — every remaining vertex with exactly one outgoing
+// and one incoming edge — whose signed area is the exact sum of
+// the fragments' areas and keeps the shell sign. Anything else is
+// returned untouched, in original order.
+//
+// Vertices are packed into numeric keys: clipped tile coordinates
+// lie in [-64, EXTENT + 64], so offsetting by 512 keeps each axis
+// in 13 bits and a directed edge key (two vertices) exact in a
+// double. Fragments with coordinates outside that range are
+// ineligible; their edges are still counted, and a key collision
+// from such an edge can only add an occurrence, which blocks a
+// candidate rather than creating one.
+const vertexKey = (p) => (p[0] + 512) * 8192 + (p[1] + 512);
+const inKeyRange = (p) =>
+	p[0] >= -512 && p[0] < 7680 && p[1] >= -512 && p[1] < 7680;
+
+export function stitchPolygonFeatures(features) {
+	if (signatureIds.size > 8192) signatureIds.clear();
+	const eligible = features.map((feature) => {
+		if (feature.type !== 3 || feature.geometry.length !== 1) return false;
+		const ring = feature.geometry[0];
+		if (ring.length < 4 || !samePoint(ring[0], ring[ring.length - 1]))
+			return false;
+		if (vtArea(ring) >= 0) return false; // shells only
+		const seen = new Set();
+		for (let i = 0; i + 1 < ring.length; i++) {
+			if (!inKeyRange(ring[i])) return false;
+			const key = vertexKey(ring[i]);
+			if (seen.has(key)) return false;
+			seen.add(key);
+		}
+		return true;
+	});
+	if (!eligible.some(Boolean)) return features;
+
+	// Every polygon edge in the layer, so a shared edge is only a
+	// candidate when nothing else — hole, multi-ring fragment, a
+	// third fragment — also carries it.
+	const edgeOccurrences = new Map(); // signature -> Map(edgeKey -> occurrences)
+	features.forEach((feature, fi) => {
+		if (feature.type !== 3) return;
+		const signature = featureSignatureId(feature);
+		let byEdge = edgeOccurrences.get(signature);
+		if (!byEdge) edgeOccurrences.set(signature, (byEdge = new Map()));
+		for (const ring of feature.geometry) {
+			const pts =
+				ring.length > 1 && samePoint(ring[0], ring[ring.length - 1])
+					? ring.slice(0, -1)
+					: ring;
+			for (let i = 0; i < pts.length; i++) {
+				const p = pts[i];
+				const q = pts[(i + 1) % pts.length];
+				if (samePoint(p, q)) continue;
+				const pk = vertexKey(p);
+				const qk = vertexKey(q);
+				const key = pk < qk ? pk * 67108864 + qk : qk * 67108864 + pk;
+				let list = byEdge.get(key);
+				if (!list) byEdge.set(key, (list = []));
+				list.push({ fi, dir: pk < qk ? 1 : -1, pk, qk });
+			}
+		}
+	});
+
+	// Candidate shared edges and the fragment graph they induce.
+	const sharedByFeature = new Map(); // fi -> Set of directed edge keys to cancel
+	const neighbours = new Map(); // fi -> Set of fi
+	for (const byEdge of edgeOccurrences.values()) {
+		for (const list of byEdge.values()) {
+			if (list.length !== 2) continue;
+			const [a, b] = list;
+			if (a.fi === b.fi || a.dir === b.dir) continue;
+			if (!eligible[a.fi] || !eligible[b.fi]) continue;
+			for (const occ of list) {
+				let set = sharedByFeature.get(occ.fi);
+				if (!set) sharedByFeature.set(occ.fi, (set = new Set()));
+				set.add(occ.pk * 67108864 + occ.qk);
+			}
+			for (const [u, v] of [
+				[a.fi, b.fi],
+				[b.fi, a.fi],
+			]) {
+				let set = neighbours.get(u);
+				if (!set) neighbours.set(u, (set = new Set()));
+				set.add(v);
+			}
+		}
+	}
+	if (!neighbours.size) return features;
+
+	const mergedAt = new Map(); // earliest fi -> merged feature
+	const absorbed = new Set();
+	const visited = new Set();
+	for (const start of neighbours.keys()) {
+		if (visited.has(start)) continue;
+		const component = [];
+		const stack = [start];
+		visited.add(start);
+		while (stack.length) {
+			const cur = stack.pop();
+			component.push(cur);
+			for (const next of neighbours.get(cur))
+				if (!visited.has(next)) {
+					visited.add(next);
+					stack.push(next);
+				}
+		}
+		if (component.length < 2) continue;
+
+		// Cancel the shared edges; what remains must be one cycle.
+		const nextOf = new Map(); // vertexKey -> next vertexKey
+		const vertexOf = new Map(); // vertexKey -> [x, y]
+		let ok = true;
+		let areaSum = 0;
+		for (const fi of component) {
+			const ring = features[fi].geometry[0];
+			areaSum += vtArea(ring);
+			const cancel = sharedByFeature.get(fi);
+			for (let i = 0; i + 1 < ring.length && ok; i++) {
+				const p = ring[i];
+				const q = ring[i + 1];
+				const pk = vertexKey(p);
+				const qk = vertexKey(q);
+				if (cancel.has(pk * 67108864 + qk)) continue;
+				if (nextOf.has(pk)) ok = false; // branch: ambiguous
+				else {
+					nextOf.set(pk, qk);
+					vertexOf.set(pk, p);
+				}
+			}
+			if (!ok) break;
+		}
+		if (!ok || nextOf.size < 3) continue;
+		// Walk the cycle; it must cover every remaining edge once
+		// and return to its start (a second disjoint cycle, or a
+		// vertex with no outgoing edge, rejects the group).
+		const startKey = nextOf.keys().next().value;
+		const cycle = [];
+		const inCycle = new Set();
+		let key = startKey;
+		while (key !== undefined && !inCycle.has(key)) {
+			inCycle.add(key);
+			cycle.push(key);
+			key = nextOf.get(key);
+		}
+		if (key !== startKey || cycle.length !== nextOf.size) continue;
+		const ring = cycle.map((k) => vertexOf.get(k));
+		ring.push(ring[0]);
+		if (vtArea(ring) !== areaSum || vtArea(ring) >= 0) continue;
+
+		const first = Math.min(...component);
+		mergedAt.set(first, {
+			type: 3,
+			geometry: [ring],
+			tags: features[first].tags ?? {},
+			...(Object.hasOwn(features[first], "id")
+				? { id: features[first].id }
+				: {}),
+		});
+		for (const fi of component) if (fi !== first) absorbed.add(fi);
+	}
+	if (!mergedAt.size) return features;
+	const out = [];
+	features.forEach((feature, fi) => {
+		if (absorbed.has(fi)) return;
+		out.push(mergedAt.get(fi) ?? feature);
+	});
+	return out;
+}
+
 // convertedList: array of convertCell results (one per covering
 // cell). Returns { layerName: [vt-pbf-ready features] }.
 export function projectClip(convertedList, z, x, y) {
@@ -401,7 +594,7 @@ export function projectClip(convertedList, z, x, y) {
 		}
 	}
 	for (const k of Object.keys(layers)) {
-		layers[k] = stitchLineFeatures(layers[k]);
+		layers[k] = stitchPolygonFeatures(stitchLineFeatures(layers[k]));
 		if (!layers[k].length) delete layers[k];
 	}
 	return layers;

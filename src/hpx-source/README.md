@@ -22,12 +22,20 @@ data product, no tile server.
    converted cell is independent of the requesting tile.
 4. **Project + clip + stitch + encode** — lon/lat into the
    Mercator tile frame, clip to the tile plus a 64-unit buffer,
-   quantize, fix ring winding, stitch line fragments whose
-   continuation is unambiguous (shared endpoint, identical tags
-   and id, no third fragment at the point — otherwise thick
-   roads drawn fragment by fragment notch at every bend, since
-   line joins only apply within one geometry part), and encode
-   with `vt-pbf` (`encode.js`).
+   quantize, fix ring winding, stitch fragments whose join is
+   unambiguous, and encode with `vt-pbf` (`encode.js`). Lines:
+   shared endpoint, identical tags and id, no third fragment at
+   the point — otherwise thick roads drawn fragment by fragment
+   notch at every bend, since line joins only apply within one
+   geometry part. Polygons: single-shell fragments with identical
+   tags and id sharing an edge exactly (same endpoints, opposite
+   direction, no third fragment on the edge) have the shared
+   edges cancelled and their rings joined — otherwise the
+   HEALPix cell boundary that split a building is drawn as a
+   diagonal outline across it. Both stitches are exact-match
+   only; holes, ambiguous junctions, and differing attributes
+   are left as they arrived, and polygon merging preserves area
+   exactly.
 
 Steps 2–3 run **once per cell** and are shared by all Mercator
 tiles the cell covers (promise-valued LRU cache in `index.js`).
