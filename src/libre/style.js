@@ -1,4 +1,5 @@
-// bvmap (GSI optimal_bvmap-v1) layers in EqualTiles form — a
+// bvmap-koicha (dwg7's rework of GSI optimal_bvmap) layers
+// in EqualTiles form — a
 // MapLibre style for the libre edition, written for the same GSI
 // layer names and with the same intent as the ortho edition's
 // src/bvmap-style.js (water, contours, administrative boundaries,
@@ -107,7 +108,7 @@ export function buildLibreStyle(tilesUrl, attribution) {
 					"fill-extrusion-base": 0,
 				},
 			},
-			// Road edges (present at order 14, from bvmap z16).
+			// Road edges (present at order 14, from koicha z16).
 			{
 				id: "bv-road-edges",
 				type: "line",

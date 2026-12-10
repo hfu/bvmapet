@@ -37,11 +37,28 @@ this data (max midpoint deviation 0.0038 m vs ~0.097 m tolerance).
 
 ## Rules
 
-- **Order rule**: `order = Z − 2` (the bake-side correspondence),
-  clamped to `[minOrder, maxOrder]` of the bundle (12–14 here).
+- **Order rule**: `order = Z − 2 + shift` (the bake-side
+  correspondence, plus the concentration shift), clamped to
+  `[minOrder, maxOrder]` of the bundle (12–14 here).
   Below the range, the coarsest cells are reprojected; above it,
   the finest cells are reprojected at the requested zoom
   (re-quantized, not stretched).
+- **Concentration （濃度）**: the number of EqualTiles cells
+  loaded for a screenful of map — the density of the
+  information drawn. Scale is a physical ratio (map length to
+  ground length) and cannot lie; concentration is an editorial
+  choice, made through the order rule. The handler's
+  `concentration` option is a target ratio of loaded cell
+  counts against the unshifted rule, converted to a whole order
+  shift by `concentrationShift()` (steps round away from 1:
+  thinner asks land at or below the target, stronger asks at or
+  above). The default is `1/1.8`, the house strength; the
+  handler returned by `registerHpxProtocol` exposes
+  `setConcentration()` so a host control can adjust it live
+  (the libre edition does, in its card). Because a step
+  quarters cell area but every tile cover includes boundary
+  cells, the achieved count ratio is gentler than 4× per step —
+  measured values are in the repository's `concentration.md`.
 - **Faces**: one archive serves one face; cells of other faces are
   treated as absent. A multi-face bundle would instantiate one
   handler per face and dispatch by `cellOf(...).face`.
@@ -66,11 +83,13 @@ this data (max midpoint deviation 0.0038 m vs ~0.097 m tolerance).
 import maplibregl from "maplibre-gl";
 import { registerHpxProtocol } from "./hpx-source/index.js";
 
-const tiles = registerHpxProtocol(maplibregl, {
+const { url, handler } = registerHpxProtocol(maplibregl, {
 	archive: "https://example.org/bundle/face1.pmtiles",
 	face: 1,
 	minOrder: 12,
 	maxOrder: 14,
+	concentration: 1 / 1.8, // the default; 濃度
 });
-// style source: { type: "vector", tiles: [tiles], minzoom: 11, maxzoom: 18 }
+// style source: { type: "vector", tiles: [url], minzoom: 11, maxzoom: 18 }
+handler.setConcentration(1); // reader asked for it stronger
 ```

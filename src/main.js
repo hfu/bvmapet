@@ -1,13 +1,15 @@
 // bvmapet — bvmap in EqualTiles, ortho edition (docs/ortho/).
-// GSI's optimized vector tiles (bvmap, optimal_bvmap-v1) re-assigned
-// to HEALPix equal-area cells and rendered with the @ortho-earth/globe
-// engine. Phase 2 prototype: one bundle (face 1, orders 12-14) holding
-// bvmap z14/z15/z16 over a 10 km x 10 km box around Sapporo station,
-// baked in Phase 1 (Order = Z - 2, face coordinates, MVT).
+// bvmap-koicha (dwg7's denser rework of GSI's optimized vector
+// tiles) re-assigned to HEALPix equal-area cells and rendered
+// with the @ortho-earth/globe engine. Prototype: one bundle
+// (face 1, orders 12-14) holding koicha z14/z15/z16 over a
+// 10 km x 10 km box around Sapporo station (Order = Z - 2, face
+// coordinates, MVT; features split at source tile boundaries
+// were stitched before cell assignment).
 //
 // The bundle sits at the site root under ../bundle/ (index.json +
 // face1.pmtiles), shared with the MapLibre edition. The archive is a
-// ~10 MB binary and the repository's push path carries text only, so
+// ~13 MB binary and the repository's push path carries text only, so
 // it travels as base64 text parts and a service worker (../sw.js,
 // scope = the site root) reassembles it and answers the engine's
 // HTTP Range requests. Nothing here waits on the network before
@@ -32,7 +34,7 @@ const BUNDLE_URL = "../bundle/";
 // Attribution for the bundle: GSI data, re-distributed into HEALPix
 // cells. Constant text — deliberately not fetched (see header note).
 const BUNDLE_ATTRIBUTION =
-	'出典：<a href="https://maps.gsi.go.jp/vector/" target="_blank">国土地理院 最適化ベクトルタイル</a>（bvmap）を HEALPix セルに再配分 · EqualTiles / ortho-earth';
+	'出典：<a href="https://maps.gsi.go.jp/vector/" target="_blank">国土地理院最適化ベクトルタイル</a>を加工した bvmap-koicha（dwg7）を HEALPix セルに再配分 · EqualTiles / ortho-earth';
 
 // Register the tile-delivery service worker and wait until it
 // controls this page, so the engine's Range requests for

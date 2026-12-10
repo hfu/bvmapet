@@ -1,4 +1,5 @@
-// bvmap (GSI optimal_bvmap-v1) layers in EqualTiles form — a minimal
+// bvmap-koicha (dwg7's rework of GSI optimal_bvmap) layers
+// in EqualTiles form — a minimal
 // style written for the GSI layer names, in the same shape the engine's
 // own trial style uses ({ layers, schema }). The engine's trial style
 // assumes OSM layer names (water / roads / buildings), so it cannot be
@@ -8,7 +9,7 @@
 // bundle's orders 12 / 13 / 14 are styled at z 15 / 16 / 17. Line
 // widths are interpolated over that band only.
 //
-// The Phase 1 bake kept the GSI attributes, so roads and railways are
+// The bake kept the source attributes, so roads and railways are
 // split by their classification attributes:
 //   RdCL.vt_rdctg  = 国道 / 都道府県道 / 市区町村道等
 //   RailCL.vt_rtcode = JR / 地下鉄 / 路面
@@ -77,7 +78,7 @@ export const bvmapStyle = {
 			"source-layer": "BldA",
 			paint: { "fill-color": "#c2ab90" },
 		},
-		// Road edges (present at order 14, from bvmap z16).
+		// Road edges (present at order 14, from koicha z16).
 		{
 			id: "bv-road-edges",
 			type: "line",

@@ -1,5 +1,9 @@
-// bvmap-nightsky — dwg7's dark style for GSI's bvmap, published at
-// stars.optgeo.org — as a selectable style for the libre edition.
+// bvmap-koicha-nightsky — dwg7's dark style for bvmap-koicha (the
+// bundle's source), published at stars.optgeo.org — as a
+// selectable style for the libre edition. It is bvmap-nightsky
+// with zoom values shifted by -1, matching koicha's denser
+// per-zoom content; paired with the concentration control, the
+// reader chooses how much of that density to pour.
 //
 // The style JSON is fetched as published and its single vector
 // source ("bvmap", a TileJSON url at stars) is repointed at the
@@ -9,12 +13,14 @@
 // names, filters and paint, and glyphs/sprite stay at
 // stars.optgeo.org.
 //
-// Fit against the bundle (20 layers, properties passed through
-// unchanged by the adapter): every source-layer the style names
-// exists in the bundle except TpgphArea, Cstline, WStrA and Isbt;
-// layers on those four simply draw nothing here. The properties
-// the filters read (vt_code, vt_lvorder, vt_flag17, vt_rdctg,
-// vt_alti, vt_text, ...) are bvmap's own and pass through as-is.
+// Fit against the bundle (20 of koicha's 24 layers are present in
+// the Sapporo box; properties pass through unchanged): every
+// source-layer the style names exists in the bundle except
+// TpgphArea, Cstline, WStrA and Isbt, which have no data in the
+// box; layers on those four simply draw nothing here. The
+// properties the filters read (vt_code, vt_lvorder, vt_flag17,
+// vt_rdctg, vt_alti, vt_text, ...) are koicha's own and pass
+// through as-is.
 //
 // Labels: the style's symbol layers read Anno (vt_text) with the
 // font stacks "Noto Sans JP Regular" / "Noto Serif JP SemiBold"
@@ -26,7 +32,7 @@
 // under nightsky.
 
 export const NIGHTSKY_STYLE_URL =
-	"https://stars.optgeo.org/style/bvmap-nightsky";
+	"https://stars.optgeo.org/style/bvmap-koicha-nightsky";
 
 export async function buildNightskyStyle(tilesUrl, attribution) {
 	const res = await fetch(NIGHTSKY_STYLE_URL);

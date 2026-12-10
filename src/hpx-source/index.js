@@ -11,11 +11,25 @@
 // tile frame, clip with a buffer, quantize -> re-encode as MVT.
 //
 // Design points:
-// - Order rule: order = Z - 2 (the bake-side correspondence),
-//   clamped to the bundle's order range. Below the range the
-//   coarsest cells are reprojected (overzoom of the data side);
-//   above it the finest cells are reprojected at the requested
-//   zoom, so detail is re-quantized rather than stretched.
+// - Order rule: order = Z - 2 + shift (the bake-side
+//   correspondence, plus the concentration shift below), clamped
+//   to the bundle's order range. Below the range the coarsest
+//   cells are reprojected (overzoom of the data side); above it
+//   the finest cells are reprojected at the requested zoom, so
+//   detail is re-quantized rather than stretched.
+// - Concentration （濃度）: how many EqualTiles cells are loaded
+//   for a screenful of map — the density of information drawn,
+//   as opposed to scale, which is a physical ratio and cannot
+//   lie. It is expressed through the order rule above: the
+//   `concentration` option is a target ratio of cell counts
+//   against the unshifted rule (order = Z - 2), converted to a
+//   whole order shift by concentrationShift(). Because orders
+//   are integers, concentration acts in steps; the cover
+//   overhead (boundary cells) makes the achieved count ratio
+//   gentler than the 4x area step. The default concentration is
+//   1/1.8 — the house strength; the libre edition's control lets
+//   the reader adjust it, like asking for the tea weaker or
+//   stronger. See ../../../concentration.md.
 // - Cell cache: fetching, decoding and lon/lat conversion are done
 //   once per cell and shared by every Mercator tile the cell
 //   covers. The benchmark showed this is what brings the adapter's
@@ -35,6 +49,29 @@ import { convertCell } from "./convert.js";
 import { projectClip, encodeLayers } from "./encode.js";
 
 export const HPX_PROTOCOL = "bvmapet";
+
+// The default concentration （濃度）: the number of EqualTiles
+// cells loaded per screenful, relative to the unshifted order
+// rule (order = Z - 2). 1/1.8 is the house strength — the
+// strength the bundle is served at unless the reader asks
+// otherwise.
+export const DEFAULT_CONCENTRATION = 1 / 1.8;
+
+// Convert a concentration (a target ratio of loaded cell
+// counts, 1 = the unshifted rule) to a whole order shift.
+// Orders are integers, so the ratio is rounded to the nearest
+// order step *away from 1*: asking for thinner always lands on
+// a step at or below the target, asking for stronger on a step
+// at or above it. One step quarters (or quadruples) cell area;
+// the achieved count ratio is gentler than that because of the
+// boundary cells in every tile cover.
+export function concentrationShift(concentration) {
+	if (!(concentration > 0) || !Number.isFinite(concentration))
+		throw new Error(`hpx-source: invalid concentration ${concentration}`);
+	if (concentration === 1) return 0;
+	const steps = Math.log(concentration) / Math.log(4);
+	return concentration > 1 ? Math.ceil(steps) : Math.floor(steps);
+}
 
 const EMPTY_TILE = new Uint8Array(0);
 
@@ -59,6 +96,11 @@ function toArrayBuffer(u8) {
 //                 Default 384.
 //   layers        Optional array/Set of source-layer names to
 //                 decode; default decodes every layer in the cell.
+//   concentration Target ratio of loaded cell counts （濃度）
+//                 against the unshifted order rule; see
+//                 concentrationShift(). Default
+//                 DEFAULT_CONCENTRATION (1/1.8). Can be changed
+//                 live through the returned setConcentration().
 export function createHpxTileHandler(options = {}) {
 	const {
 		archive,
@@ -69,6 +111,10 @@ export function createHpxTileHandler(options = {}) {
 		cacheCells = 384,
 		layers = null,
 	} = options;
+	const settings = {
+		concentration: options.concentration ?? DEFAULT_CONCENTRATION,
+	};
+	concentrationShift(settings.concentration); // validate eagerly
 	if (archive == null)
 		throw new Error("hpx-source: options.archive (URL or PMTiles) is required");
 	const pm = archive instanceof PMTiles ? archive : new PMTiles(archive);
@@ -112,28 +158,55 @@ export function createHpxTileHandler(options = {}) {
 		return p;
 	}
 
+	// The order a display zoom is served at: the bake-side
+	// correspondence (order = Z - 2) shifted by the current
+	// concentration, clamped to the bundle's order range.
+	function orderFor(z) {
+		const shift = concentrationShift(settings.concentration);
+		return Math.min(maxOrder, Math.max(minOrder, z - 2 + shift));
+	}
+
 	// One z/x/y tile -> MVT bytes (Uint8Array, possibly empty).
 	async function getTile(z, x, y) {
-		const order = Math.min(maxOrder, Math.max(minOrder, z - 2));
+		const order = orderFor(z);
 		const cells = coverCells(z, x, y, order);
 		if (cells.length === 0 || cells.length > maxCoverCells) return EMPTY_TILE;
 		const converted = await Promise.all(cells.map((npix) => getCell(order, npix)));
 		return encodeLayers(projectClip(converted, z, x, y));
 	}
 
-	return { getTile, cache };
+	return {
+		getTile,
+		cache,
+		orderFor,
+		get concentration() {
+			return settings.concentration;
+		},
+		// Change the concentration （濃度） live. Converted cells are
+		// cached per (order, cell), so tiles at the new order miss
+		// the old entries naturally; the host still has to make
+		// MapLibre re-request its tiles (e.g. source.setTiles()).
+		setConcentration(concentration) {
+			concentrationShift(concentration); // validate before storing
+			settings.concentration = concentration;
+		},
+	};
 }
 
 // An addProtocol load function (MapLibre GL JS v3+ signature:
-// (params, abortController) => Promise<{ data }>).
+// (params, abortController) => Promise<{ data }>). The tile
+// handler is attached as `.handler`, so the host can read and
+// change the concentration （濃度） after registration.
 export function createHpxProtocol(options = {}) {
-	const { getTile } = createHpxTileHandler(options);
-	return async (params) => {
+	const handler = createHpxTileHandler(options);
+	const load = async (params) => {
 		const m = /(\d+)\/(\d+)\/(\d+)\/?(?:[?#].*)?$/.exec(params.url);
 		if (!m) throw new Error(`hpx-source: cannot parse tile URL ${params.url}`);
-		const bytes = await getTile(Number(m[1]), Number(m[2]), Number(m[3]));
+		const bytes = await handler.getTile(Number(m[1]), Number(m[2]), Number(m[3]));
 		return { data: toArrayBuffer(bytes) };
 	};
+	load.handler = handler;
+	return load;
 }
 
 // The tiles URL template for a vector source using this protocol.
@@ -141,10 +214,12 @@ export function hpxTileUrl(protocol = HPX_PROTOCOL) {
 	return `${protocol}://tiles/{z}/{x}/{y}`;
 }
 
-// Register the protocol with a MapLibre GL JS module and return the
-// tiles URL template for the source definition.
+// Register the protocol with a MapLibre GL JS module and return
+// { url, handler }: the tiles URL template for the source
+// definition, and the tile handler (for the concentration).
 export function registerHpxProtocol(maplibregl, options = {}) {
 	const protocol = options.protocol ?? HPX_PROTOCOL;
-	maplibregl.addProtocol(protocol, createHpxProtocol(options));
-	return hpxTileUrl(protocol);
+	const load = createHpxProtocol(options);
+	maplibregl.addProtocol(protocol, load);
+	return { url: hpxTileUrl(protocol), handler: load.handler };
 }

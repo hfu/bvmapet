@@ -1,14 +1,18 @@
 # bvmapet — bvmap in EqualTiles
 
-GSI's optimized vector tiles (**bvmap**, `optimal_bvmap-v1`) re-assigned
-to **HEALPix** equal-area cells (EqualTiles form) — one bundle, read by
-two different engines. No tile server, no API key.
+**bvmap-koicha** — dwg7's denser rework of GSI's optimized vector
+tiles (bvmap), served at stars.optgeo.org — re-assigned to
+**HEALPix** equal-area cells (EqualTiles form). One bundle, read
+by two different engines. No tile server, no API key.
 
-The bundle: face 1 (the north polar cap face), orders 12–14, holding
-bvmap z14/z15/z16 over a 10 km × 10 km box around Sapporo station
-(43.0686°N, 141.3508°E), baked in Phase 1 with **Order = Z − 2**, face
-coordinates (x = ix north-east, y = iy north-west, y up), MVT inside.
-Outside the box there is no data — the backdrop is a plain land colour.
+The bundle: face 1 (the north polar cap face), orders 12–14,
+holding koicha z14/z15/z16 over a 10 km × 10 km box around
+Sapporo station (43.0686°N, 141.3508°E), baked with
+**Order = Z − 2**, face coordinates (x = ix north-east, y = iy
+north-west, y up), MVT inside. Features split at source tile
+boundaries are stitched before cell assignment, so seams remain
+only at HEALPix cell boundaries. Outside the box there is no
+data — the backdrop is a plain land colour.
 
 ## The two editions
 
@@ -16,26 +20,34 @@ Outside the box there is no data — the backdrop is a plain land colour.
   The bundle read natively by the
   [`@ortho-earth/globe`](https://www.npmjs.com/package/@ortho-earth/globe)
   engine (version 2.5.1, pinned), which draws the HEALPix cells as
-  they are, on a globe. Style in `src/bvmap-style.js`, written for the
-  GSI layer names (background, water, roads split by `vt_rdctg`,
-  railways, buildings stood up at a uniform 10 m). Overzoom: past
-  order 14 the engine falls back to the parent cell, so the map does
-  not disappear when zoomed in.
+  they are, on a globe. Style in `src/bvmap-style.js`, written for
+  the source layer names (background, water, roads split by
+  `vt_rdctg`, railways, buildings stood up at a uniform 10 m).
+  Overzoom: past order 14 the engine falls back to the parent
+  cell, so the map does not disappear when zoomed in.
 - **libre edition** — <https://hfu.github.io/bvmapet/libre/>
   The same bundle read by [MapLibre GL JS](https://maplibre.org/),
   through the **hpx-source protocol adapter** (`src/hpx-source/`):
   a MapLibre `addProtocol` handler that reprojects the HEALPix
   cells into Web-Mercator z/x/y vector tiles on the fly
-  (order = Z − 2, clamped to 12–14; decoded + converted cells are
-  cached per cell). Style in `src/libre/style.js`, with the same
-  intent as the ortho style; buildings are fill-extrusions at the
-  same uniform 10 m.
+  (order = Z − 2 plus the concentration shift, clamped to 12–14;
+  decoded + converted cells are cached per cell). Two styles:
+  the hand-written style in `src/libre/style.js`, and dwg7's
+  **bvmap-koicha-nightsky** fetched from stars.optgeo.org with
+  its source repointed at the adapter — its glyph endpoint
+  serves the CJK ranges, so the Japanese place-name labels
+  (Anno) render under that style.
 
-Place-name labels (Anno) are not drawn in either edition in this
-prototype: the ortho style leaves them out, and on the MapLibre side
-a symbol layer needs a glyph source with CJK coverage, which is a
-separate arrangement. The adapter does carry Anno points through
-into the tiles.
+## Concentration （濃度）
+
+Scale is a physical ratio and cannot lie. Concentration — the
+number of EqualTiles cells loaded for a screenful, the density
+of the information drawn — is an editorial choice. The source
+is koicha, the thick tea, so the house default pours thinner:
+concentration **1/1.8** of the unshifted order rule's cell
+count, adjustable in the libre edition's card （うすい / 標準 /
+濃い） and by `?concentration=`. Definition, analogy, and
+measured cell counts: [concentration.md](concentration.md).
 
 The site root <https://hfu.github.io/bvmapet/> is a minimal entry
 page linking to both editions.
@@ -44,9 +56,9 @@ page linking to both editions.
 
 `docs/bundle/` holds the bundle catalog (`index.json`) and the face
 archive, shared by both editions. The archive `face1.pmtiles` is a
-~10 MB binary, and this repository's push path (the GitHub connector's
+~13 MB binary, and this repository's push path (the GitHub connector's
 `push_files`) carries UTF-8 text only, so the archive is stored as
-base64 text parts (`face1.pmtiles.b64-0..2`, manifest in
+base64 text parts (`face1.pmtiles.b64-0..3`, manifest in
 `face1.pmtiles.parts.json`). At runtime, `sw.js` (a service worker
 registered at the site root, so its scope covers both editions)
 reassembles the parts, checks the SHA-256, caches the bytes, and
@@ -59,6 +71,7 @@ aside.
 Sources: `index.html` at the root is the entry page; `ortho/` and
 `libre/` hold the two editions' pages; shared code is in `src/`
 (the adapter is `src/hpx-source/`, with its own README).
+Agents working here: see [AGENTS.md](AGENTS.md).
 
 ```sh
 npm install
@@ -76,12 +89,13 @@ The build output in `docs/` is what GitHub Pages serves (main branch,
 GPL-3.0 — see [LICENSE](LICENSE). The site bundles the GPL-3.0
 `@ortho-earth/globe` engine, so the whole is licensed the same way,
 the same arrangement as [hfu/tet](https://github.com/hfu/tet).
-(The data and specification attributions above are unaffected.)
+(The data and specification attributions below are unaffected.)
 
 ## Data and attribution
 
-- Basemap data: 国土地理院 最適化ベクトルタイル (bvmap),
-  <https://maps.gsi.go.jp/vector/> — shown in the page's attribution.
+- Basemap data: 国土地理院最適化ベクトルタイルを加工した
+  bvmap-koicha（dwg7）, <https://stars.optgeo.org/bvmap-koicha> —
+  shown in the pages' attribution. Not an official GSI product.
 - EqualTiles specification: CC BY 4.0,
   <https://github.com/kenjiyoshidahome2026-bit/equaltiles>
 - Engine: `@ortho-earth/globe` / `@ortho-earth/core` 2.5.1, GPL-3.0.
