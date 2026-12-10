@@ -50,9 +50,9 @@ this data (max midpoint deviation 0.0038 m vs ~0.097 m tolerance).
 
 ## Rules
 
-- **Order rule**: `order = Z − 2 + shift` (the bake-side
-  correspondence, plus the concentration shift), clamped to
-  `[minOrder, maxOrder]` of the bundle (12–14 here).
+- **Order rule**: `order = round(Z − 2 + s)` (the bake-side
+  correspondence, plus the concentration shift s), clamped
+  to `[minOrder, maxOrder]` of the bundle (12–14 here).
   Below the range, the coarsest cells are reprojected; above it,
   the finest cells are reprojected at the requested zoom
   (re-quantized, not stretched).
@@ -60,18 +60,22 @@ this data (max midpoint deviation 0.0038 m vs ~0.097 m tolerance).
   loaded for a screenful of map — the density of the
   information drawn. Scale is a physical ratio (map length to
   ground length) and cannot lie; concentration is an editorial
-  choice, made through the order rule. The handler's
-  `concentration` option is a target ratio of loaded cell
-  counts against the unshifted rule, converted to a whole order
-  shift by `concentrationShift()` (steps round away from 1:
-  thinner asks land at or below the target, stronger asks at or
-  above). The default is `1/1.8`, the house strength; the
-  handler returned by `registerHpxProtocol` exposes
-  `setConcentration()` so a host control can adjust it live
-  (the libre edition does, in its card). Because a step
-  quarters cell area but every tile cover includes boundary
-  cells, the achieved count ratio is gentler than 4× per step —
-  measured values are in the repository's `concentration.md`.
+  choice, made through the order rule. The handler's `shift`
+  option is the concentration shift s, a real number (the
+  libre edition's slider ranges over [−2, 0], default −1, the
+  house strength); `setShift()` adjusts it live. Orders are
+  integers, so the data side steps at half-integer s — tile
+  re-requests are only needed when `round(s)` changes. The
+  host is expected to shift the style's zoom dependence by
+  the same s (evaluate at Z + s), so style expectation and
+  data content level move in lockstep and layer-availability
+  gaps cannot open; the libre edition does this in
+  `../libre/shift-style.js`. See the repository's
+  `concentration.md` for the definition, the headroom
+  arithmetic, and measured cell counts. (Legacy: a
+  `concentration` option / `setConcentration()` taking a
+  target cell-count ratio still works and lands on a whole
+  order shift via `concentrationShift()`.)
 - **Faces**: one archive serves one face; cells of other faces are
   treated as absent. A multi-face bundle would instantiate one
   handler per face and dispatch by `cellOf(...).face`.
@@ -101,8 +105,8 @@ const { url, handler } = registerHpxProtocol(maplibregl, {
 	face: 1,
 	minOrder: 12,
 	maxOrder: 14,
-	concentration: 1 / 1.8, // the default; 濃度
+	shift: -1, // the default concentration shift （濃度 s)
 });
 // style source: { type: "vector", tiles: [url], minzoom: 11, maxzoom: 18 }
-handler.setConcentration(1); // reader asked for it stronger
+handler.setShift(0); // reader asked for it stronger （濃い）
 ```

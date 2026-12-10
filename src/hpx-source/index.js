@@ -11,7 +11,7 @@
 // tile frame, clip with a buffer, quantize -> re-encode as MVT.
 //
 // Design points:
-// - Order rule: order = Z - 2 + shift (the bake-side
+// - Order rule: order = round(Z - 2 + s) (the bake-side
 //   correspondence, plus the concentration shift below), clamped
 //   to the bundle's order range. Below the range the coarsest
 //   cells are reprojected (overzoom of the data side); above it
@@ -20,16 +20,15 @@
 // - Concentration （濃度）: how many EqualTiles cells are loaded
 //   for a screenful of map — the density of information drawn,
 //   as opposed to scale, which is a physical ratio and cannot
-//   lie. It is expressed through the order rule above: the
-//   `concentration` option is a target ratio of cell counts
-//   against the unshifted rule (order = Z - 2), converted to a
-//   whole order shift by concentrationShift(). Because orders
-//   are integers, concentration acts in steps; the cover
-//   overhead (boundary cells) makes the achieved count ratio
-//   gentler than the 4x area step. The default concentration is
-//   1/1.8 — the house strength; the libre edition's control lets
-//   the reader adjust it, like asking for the tea weaker or
-//   stronger. See ../../../concentration.md.
+//   lie. It is expressed through the order rule above as a
+//   real-valued shift s: order = round(Z - 2 + s). Orders are
+//   integers, so the data side still steps (at half-integer s),
+//   but s itself is continuous, which lets the host shift the
+//   style's zoom evaluation by the same s and keep style
+//   expectation and data content level in lockstep (the libre
+//   edition does; see ../../../concentration.md). The default
+//   shift is -1 — the house strength; the reader adjusts it
+//   like asking for the tea weaker or stronger.
 // - Cell cache: fetching, decoding and lon/lat conversion are done
 //   once per cell and shared by every Mercator tile the cell
 //   covers. The benchmark showed this is what brings the adapter's
@@ -50,11 +49,15 @@ import { projectClip, encodeLayers } from "./encode.js";
 
 export const HPX_PROTOCOL = "bvmapet";
 
-// The default concentration （濃度）: the number of EqualTiles
-// cells loaded per screenful, relative to the unshifted order
-// rule (order = Z - 2). 1/1.8 is the house strength — the
-// strength the bundle is served at unless the reader asks
-// otherwise.
+// The default concentration （濃度） shift: s = -1, the house
+// strength — the strength the bundle is served at unless the
+// reader asks otherwise. The libre edition's slider ranges
+// over s in [-2, 0] （うすい / 標準 / 濃い at the integers).
+export const DEFAULT_SHIFT = -1;
+
+// Legacy: the default concentration as a target cell-count
+// ratio (1/1.8). Kept for hosts that still pass `concentration`;
+// new code should use the shift.
 export const DEFAULT_CONCENTRATION = 1 / 1.8;
 
 // Convert a concentration (a target ratio of loaded cell
@@ -96,11 +99,15 @@ function toArrayBuffer(u8) {
 //                 Default 384.
 //   layers        Optional array/Set of source-layer names to
 //                 decode; default decodes every layer in the cell.
-//   concentration Target ratio of loaded cell counts （濃度）
-//                 against the unshifted order rule; see
-//                 concentrationShift(). Default
-//                 DEFAULT_CONCENTRATION (1/1.8). Can be changed
-//                 live through the returned setConcentration().
+//   shift         Concentration （濃度） shift s, a real number:
+//                 order = round(Z - 2 + s), clamped. Default
+//                 DEFAULT_SHIFT (-1). Can be changed live
+//                 through the returned setShift().
+//   concentration Legacy alternative to `shift`: a target ratio
+//                 of loaded cell counts against the unshifted
+//                 order rule, converted to a whole order shift
+//                 by concentrationShift(). Ignored if `shift`
+//                 is given.
 export function createHpxTileHandler(options = {}) {
 	const {
 		archive,
@@ -112,9 +119,14 @@ export function createHpxTileHandler(options = {}) {
 		layers = null,
 	} = options;
 	const settings = {
-		concentration: options.concentration ?? DEFAULT_CONCENTRATION,
+		shift:
+			options.shift ??
+			(options.concentration != null
+				? concentrationShift(options.concentration)
+				: DEFAULT_SHIFT),
 	};
-	concentrationShift(settings.concentration); // validate eagerly
+	if (!Number.isFinite(settings.shift))
+		throw new Error(`hpx-source: invalid shift ${settings.shift}`);
 	if (archive == null)
 		throw new Error("hpx-source: options.archive (URL or PMTiles) is required");
 	const pm = archive instanceof PMTiles ? archive : new PMTiles(archive);
@@ -160,10 +172,16 @@ export function createHpxTileHandler(options = {}) {
 
 	// The order a display zoom is served at: the bake-side
 	// correspondence (order = Z - 2) shifted by the current
-	// concentration, clamped to the bundle's order range.
+	// concentration shift s and rounded to a whole order
+	// (orders are integers; the style side of the shift is
+	// continuous, so layer appearance can lag the data by at
+	// most half a zoom, never lead it), clamped to the
+	// bundle's order range.
 	function orderFor(z) {
-		const shift = concentrationShift(settings.concentration);
-		return Math.min(maxOrder, Math.max(minOrder, z - 2 + shift));
+		return Math.min(
+			maxOrder,
+			Math.max(minOrder, Math.round(z - 2 + settings.shift)),
+		);
 	}
 
 	// One z/x/y tile -> MVT bytes (Uint8Array, possibly empty).
@@ -179,16 +197,29 @@ export function createHpxTileHandler(options = {}) {
 		getTile,
 		cache,
 		orderFor,
-		get concentration() {
-			return settings.concentration;
+		get shift() {
+			return settings.shift;
 		},
-		// Change the concentration （濃度） live. Converted cells are
-		// cached per (order, cell), so tiles at the new order miss
-		// the old entries naturally; the host still has to make
-		// MapLibre re-request its tiles (e.g. source.setTiles()).
+		// Legacy ratio view of the shift: cell-area ratio
+		// against the unshifted rule (4^s).
+		get concentration() {
+			return 4 ** settings.shift;
+		},
+		// Change the concentration （濃度） shift live. Converted
+		// cells are cached per (order, cell), so tiles at the
+		// new order miss the old entries naturally; the host
+		// still has to make MapLibre re-request its tiles (e.g.
+		// source.setTiles()) — but only when round(s) changes,
+		// since that is all orderFor() can see.
+		setShift(shift) {
+			if (!Number.isFinite(shift))
+				throw new Error(`hpx-source: invalid shift ${shift}`);
+			settings.shift = shift;
+		},
+		// Legacy: set the concentration by target cell-count
+		// ratio; lands on a whole order shift.
 		setConcentration(concentration) {
-			concentrationShift(concentration); // validate before storing
-			settings.concentration = concentration;
+			settings.shift = concentrationShift(concentration);
 		},
 	};
 }
@@ -216,7 +247,7 @@ export function hpxTileUrl(protocol = HPX_PROTOCOL) {
 
 // Register the protocol with a MapLibre GL JS module and return
 // { url, handler }: the tiles URL template for the source
-// definition, and the tile handler (for the concentration).
+// definition, and the tile handler (for the concentration shift).
 export function registerHpxProtocol(maplibregl, options = {}) {
 	const protocol = options.protocol ?? HPX_PROTOCOL;
 	const load = createHpxProtocol(options);

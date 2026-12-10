@@ -30,7 +30,8 @@ data — the backdrop is a plain land colour.
   through the **hpx-source protocol adapter** (`src/hpx-source/`):
   a MapLibre `addProtocol` handler that reprojects the HEALPix
   cells into Web-Mercator z/x/y vector tiles on the fly
-  (order = Z − 2 plus the concentration shift, clamped to 12–14;
+  (order = round(Z − 2 + s) for the concentration shift s,
+  clamped to 12–14, with the style shifted by the same s;
   decoded + converted cells are cached per cell). Two styles:
   the hand-written style in `src/libre/style.js`, and dwg7's
   **bvmap-koicha-nightsky** fetched from stars.optgeo.org with
@@ -44,10 +45,13 @@ Scale is a physical ratio and cannot lie. Concentration — the
 number of EqualTiles cells loaded for a screenful, the density
 of the information drawn — is an editorial choice. The source
 is koicha, the thick tea, so the house default pours thinner:
-concentration **1/1.8** of the unshifted order rule's cell
-count, adjustable in the libre edition's card （うすい / 標準 /
-濃い） and by `?concentration=`. Definition, analogy, and
-measured cell counts: [concentration.md](concentration.md).
+a concentration shift **s = −1** （標準） against the unshifted
+order rule, adjustable continuously in the libre edition's
+card (slider, うすい −2 to 濃い 0) and by `?concentration=`.
+The style shifts together with the data, so what the style
+asks for always matches the content level served. Definition,
+analogy, and measured cell counts:
+[concentration.md](concentration.md).
 
 The site root <https://hfu.github.io/bvmapet/> is a minimal entry
 page linking to both editions.

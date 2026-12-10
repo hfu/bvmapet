@@ -21,31 +21,70 @@ serves a default strength, and the customer adjusts it.
 
 ## How it works here
 
-Concentration is expressed through the relation between display
-zoom Z and the HEALPix order read from the bundle:
+Concentration is a real-valued **shift s** in [−2, 0], applied
+to data and style together:
 
 ```
-order = Z − 2 + shift,   clamped to the bundle's orders 12–14
+data:   order = round(Z − 2 + s),   clamped to orders 12–14
+style:  zoom dependence evaluated at Z + s
 ```
 
-`Z − 2` is the bake-side correspondence (Order = Z − 2, the rule
-the bundle was baked with). The shift is the concentration: the
-adapter takes a target ratio of loaded cell counts against the
-unshifted rule and converts it to a whole order step
-(`concentrationShift()` in `src/hpx-source/`; steps round away
-from 1, so a thinner ask lands at or below its target).
+`Z − 2` is the bake-side correspondence (Order = Z − 2, the
+rule the bundle was baked with), so the data content level at
+display zoom Z is koicha z = Z + s, rounded to a whole order.
+The style side (`src/libre/shift-style.js`) moves every layer
+minzoom/maxzoom and every zoom stop in interpolate/step (and
+legacy stops) expressions by −s, which is exactly "evaluate
+the style at Z + s". Sources are not touched, so the style
+diff keeps loaded tiles.
 
-- **Default (standard, 標準）: concentration 1/1.8** — shift −1.
-  The house strength: a screenful loads roughly 1/1.8 as many
-  cells as the unshifted rule, because the source is koicha.
-- **Thin （うすい）: 1/8** — shift −2.
-- **Strong （濃い）: 1** — shift 0, the unshifted rule.
+- **Default (standard, 標準）: s = −1.** The house strength:
+  a screenful loads roughly 1/2.4 as many cells as the
+  unshifted rule (measured below), because the source is
+  koicha.
+- **Thin （うすい）: s = −2. Strong （濃い）: s = 0**, the
+  unshifted rule.
 
-The libre edition exposes the three presets in its card and by
-`?concentration=` (preset name or a number). The ortho edition
-reads the bundle natively and has no concentration control; its
-engine chooses cells by screen size, which is a different
-arrangement of the same choice.
+The libre edition exposes s as a continuous slider in its
+card （うすい / 標準 / 濃い marked at −2 / −1 / 0) and by
+`?concentration=` (a real s in [−2, 0], or the preset names
+weak/standard/strong). The ortho edition reads the bundle
+natively and has no concentration control; its engine chooses
+cells by screen size, which is a different arrangement of the
+same choice.
+
+### Why the style shifts too
+
+A style layer appears where its minzoom says, and the data
+carries a layer from the source zoom where the source ladder
+introduces it. The difference — style minzoom minus data
+minzoom — is the **headroom**. For 道路縁 (RdEdg) in
+bvmap-koicha-nightsky the headroom is 0 (style 15, data 15);
+in bvmap-nightsky it is 1 (style 17, data 16). Shifting only
+the data by s spends headroom: with s = −1 and headroom 0,
+the style asked for road edges at Z15 while the data (koicha
+z14 content) had none — a gap no style edit can fill, because
+the layer is absent from the tiles.
+
+Shifting the style by the same s does not spend headroom at
+all. At display zoom Z the style asks for exactly what it
+would ask for at Z + s unshifted, and the data carries
+content level Z + s. Expectation and content move in
+lockstep, so the gap cannot open — for any s, not just the
+presets. At standard s = −1 the road-edge layer's minzoom
+becomes 16, so at Z15 the style does not ask; sliding s up
+to 0 brings the minzoom down to 15 and the edges appear at
+Z15, with the data (order 13, koicha z15) already carrying
+them from s ≥ −0.5.
+
+The one asymmetry left is rounding: orders are integers, so
+the data side steps at half-integer s while the style side
+is continuous. A layer's appearance can therefore lag its
+shifted minzoom by at most half a zoom (the data arrives at
+the next tile zoom; nothing wrong is drawn meanwhile), and
+it can never lead it. Verified for RdEdg over the full
+s × Z grid: no integer-zoom gap, fractional-zoom late
+appearance at most 0.49 zoom, none at the three presets.
 
 ## Measured
 
@@ -53,7 +92,7 @@ Cells loaded for a 1440×900 viewport centred on Sapporo station,
 counted as the distinct HEALPix cells covering the requested
 Mercator tiles:
 
-| display zoom | strong (shift 0) | standard (shift −1, default) | ratio | thin (shift −2) | ratio |
+| display zoom | strong (s = 0) | standard (s = −1, default) | ratio | thin (s = −2) | ratio |
 |---|---|---|---|---|---|
 | Z13 | order 12, 46 cells | order 12, 46 | 1.00 | 46 | 1.00 |
 | Z14 | order 12, 24 | order 12, 24 | 1.00 | 24 | 1.00 |
@@ -62,14 +101,17 @@ Mercator tiles:
 | Z17 | order 14, 9 | order 14, 9 | 1.00 | order 13, 4 | 0.44 |
 | Z18 | order 14, 4 | order 14, 4 | 1.00 | 4 | 1.00 |
 
-Two honest notes. First, the achieved ratio at Z15/Z16
-(1/2.71, 1/2.38) is thinner than the 1/1.8 target: orders are
-integers, there is no half step, and the shift −1 step is the
-closest available to the target from below. Second, at Z13/Z14
-and Z17/Z18 the bundle's order range (12–14) clamps the rule, so
-concentration has no effect there — the bundle, not the control,
-is the limit. A bundle baked over more orders would widen the
-range where concentration acts.
+Two honest notes. First, the achieved cell-count ratio at
+standard (1/2.71 at Z15, 1/2.38 at Z16) is what one whole
+order step buys; between the integer presets the slider
+moves the style continuously, but loaded cell counts still
+step at half-integer s, because orders are integers. Second,
+at Z13/Z14 and Z17/Z18 the bundle's order range (12–14)
+clamps the rule, so concentration has no effect on the data
+there — the bundle, not the control, is the limit (the style
+still shifts, so appearance timing follows s even where the
+data cannot). A bundle baked over more orders would widen
+the range where concentration acts.
 
 The point stands without the numbers: scale is given, concentration
 is chosen. Naming the choice is what makes it adjustable.

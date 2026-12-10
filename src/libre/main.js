@@ -26,19 +26,26 @@
 //
 // The concentration （濃度） — how many EqualTiles cells are
 // loaded for a screenful, i.e. how strong the map is brewed —
-// is adjustable in the card and by ?concentration=; see
-// ../../concentration.md. The default is the house strength
-// (1/1.8 of the unshifted order rule's cell count).
+// is a real-valued shift s in [-2, 0], adjustable by the card's
+// slider and by ?concentration=; see ../../concentration.md.
+// The adapter serves order = round(Z - 2 + s), so the data
+// content level is koicha z = Z + s (rounded). The style is
+// shifted by the same s (./shift-style.js: zoom dependence
+// evaluated at Z + s), so what the style asks for always
+// matches the content level the data carries — the shift is
+// applied to both together, not absorbed by headroom in the
+// style. Default s = -1, the house strength （標準）.
 
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
 	registerHpxProtocol,
 	concentrationShift,
-	DEFAULT_CONCENTRATION,
+	DEFAULT_SHIFT,
 } from "../hpx-source/index.js";
 import { buildLibreStyle } from "./style.js";
 import { buildNightskyStyle } from "./nightsky.js";
+import { shiftStyle } from "./shift-style.js";
 
 const ARCHIVE_URL = new URL("../bundle/face1.pmtiles", document.baseURI).href;
 
@@ -72,42 +79,78 @@ const delivered = await prepareDelivery();
 if (!delivered)
 	console.warn("[bvmapet libre] service worker not controlling; bundle/face1.pmtiles will not be served from parts");
 
-// Concentration presets for the card's 濃度 control. The value
-// is the adapter's concentration (target ratio of loaded cell
-// counts against the unshifted order rule); the adapter turns
-// it into a whole order shift, so the three presets land on
-// three different steps.
-const CONCENTRATION_PRESETS = {
-	thin: { value: 1 / 8 },
-	standard: { value: DEFAULT_CONCENTRATION }, // 1/1.8, the house strength
-	strong: { value: 1 },
-};
-function initialConcentration() {
+// Concentration shift s: real, [-2, 0], default -1 （標準）.
+// ?concentration= accepts a real s in that range, the preset
+// names weak/thin (-2), standard (-1), strong (0), and — for
+// compatibility with the earlier ratio form — a positive
+// number, read as a target cell-count ratio and converted to
+// a whole shift.
+const SHIFT_MIN = -2;
+const SHIFT_MAX = 0;
+const SHIFT_PRESETS = { weak: -2, thin: -2, standard: -1, strong: 0 };
+function clampShift(s) {
+	return Math.min(SHIFT_MAX, Math.max(SHIFT_MIN, s));
+}
+function initialShift() {
 	const q = new URLSearchParams(location.search).get("concentration");
-	if (q && q in CONCENTRATION_PRESETS) return q;
+	if (q == null) return DEFAULT_SHIFT;
+	if (q in SHIFT_PRESETS) return SHIFT_PRESETS[q];
 	const n = Number(q);
-	if (q && Number.isFinite(n) && n > 0) return n;
-	return "standard";
+	if (Number.isFinite(n)) {
+		if (n <= 0) return clampShift(n);
+		return clampShift(concentrationShift(n)); // legacy ratio
+	}
+	return DEFAULT_SHIFT;
 }
 
-// The adapter: order = Z - 2 + concentration shift, clamped to
-// the bundle's orders 12-14, converted cells cached per cell
+let shift = initialShift();
+
+// The adapter: order = round(Z - 2 + s), clamped to the
+// bundle's orders 12-14, converted cells cached per cell
 // (see src/hpx-source/).
-const initialConc = initialConcentration();
 const { url: tilesUrl, handler: hpxHandler } = registerHpxProtocol(maplibregl, {
 	archive: ARCHIVE_URL,
 	face: 1,
 	minOrder: 12,
 	maxOrder: 14,
-	concentration:
-		typeof initialConc === "string"
-			? CONCENTRATION_PRESETS[initialConc].value
-			: initialConc,
+	shift,
 });
+
+// Base (unshifted, s = 0) styles. What the map shows is always
+// shiftStyle(base, shift); the base is kept so each slider move
+// transforms from the original, never cumulatively.
+const baseStyles = {
+	bvmapet: buildLibreStyle(tilesUrl, BUNDLE_ATTRIBUTION),
+	nightsky: null, // fetched on first use, then cached
+};
+let activeStyle = "bvmapet";
+let warnedUnsupportedZoom = false;
+
+function shiftedActiveStyle() {
+	const base = baseStyles[activeStyle];
+	if (!base) return null;
+	const { style, report } = shiftStyle(base, shift);
+	if (report.unsupportedZoom > 0 && !warnedUnsupportedZoom) {
+		warnedUnsupportedZoom = true;
+		console.warn(
+			`[bvmapet libre] ${report.unsupportedZoom} ["zoom"] uses in the ${activeStyle} style are not interpolate/step inputs and were not shifted`,
+		);
+	}
+	return style;
+}
+
+// Apply the current shift to the active style. The source
+// definition is untouched by shiftStyle, so the style diff
+// updates layers (paint/layout/filter/minzoom/maxzoom) without
+// removing or re-adding the source: loaded tiles are kept.
+function applyShiftedStyle() {
+	const style = shiftedActiveStyle();
+	if (style) map.setStyle(style, { diff: true });
+}
 
 const map = new maplibregl.Map({
 	container: "map",
-	style: buildLibreStyle(tilesUrl, BUNDLE_ATTRIBUTION),
+	style: shiftedActiveStyle(),
 	center: [141.3508, 43.0686], // Sapporo station
 	zoom: 14,
 	minZoom: 12,
@@ -125,7 +168,6 @@ const styleButtons = {
 	bvmapet: document.getElementById("style-bvmapet"),
 	nightsky: document.getElementById("style-nightsky"),
 };
-let activeStyle = "bvmapet";
 
 function markActiveStyle() {
 	for (const [name, btn] of Object.entries(styleButtons))
@@ -138,23 +180,24 @@ function markActiveStyle() {
 
 async function switchStyle(name) {
 	if (name === activeStyle) return;
-	if (name === "nightsky") {
+	if (name === "nightsky" && !baseStyles.nightsky) {
 		if (styleNote) styleNote.textContent = "loading nightsky style…";
 		try {
-			map.setStyle(await buildNightskyStyle(tilesUrl, BUNDLE_ATTRIBUTION));
-			activeStyle = "nightsky";
-			if (styleNote) styleNote.textContent = "";
+			baseStyles.nightsky = await buildNightskyStyle(
+				tilesUrl,
+				BUNDLE_ATTRIBUTION,
+			);
 		} catch (err) {
 			console.warn("[bvmapet libre] nightsky style unavailable:", err);
 			if (styleNote)
 				styleNote.textContent =
 					"nightsky style could not be loaded; staying on bvmapet.";
+			return;
 		}
-	} else {
-		map.setStyle(buildLibreStyle(tilesUrl, BUNDLE_ATTRIBUTION));
-		activeStyle = "bvmapet";
-		if (styleNote) styleNote.textContent = "";
 	}
+	activeStyle = name;
+	if (styleNote) styleNote.textContent = "";
+	applyShiftedStyle();
 	markActiveStyle();
 }
 
@@ -165,34 +208,35 @@ markActiveStyle();
 if (new URLSearchParams(location.search).get("style") === "nightsky")
 	switchStyle("nightsky");
 
-// --- Concentration （濃度） control (card buttons + ?concentration=) ---
+// --- Concentration （濃度） slider (card + ?concentration=) ---
+//
+// s is continuous. The style side follows it continuously
+// (one diffed setStyle per animation frame while dragging);
+// the data side is integer orders, so tiles only need
+// re-requesting when round(s) crosses a half-integer —
+// orderFor() can see nothing else.
 
+const concSlider = document.getElementById("conc-slider");
 const concNote = document.getElementById("concnote");
-const concButtons = {
-	thin: document.getElementById("conc-thin"),
-	standard: document.getElementById("conc-standard"),
-	strong: document.getElementById("conc-strong"),
-};
-let activeConcentration =
-	typeof initialConc === "string" ? initialConc : "custom";
+let lastRoundedShift = Math.round(shift);
+let styleApplyQueued = false;
 
-function formatConcentration(value) {
-	return value >= 1 ? `${value}` : `1/${Math.round(1 / value)}`;
+function shiftLabel(s) {
+	if (s === -2) return "うすい";
+	if (s === -1) return "標準";
+	if (s === 0) return "濃い";
+	return "";
 }
 
-function markActiveConcentration() {
-	for (const [name, btn] of Object.entries(concButtons))
-		btn?.classList.toggle("on", name === activeConcentration);
-	const value = hpxHandler.concentration;
-	const shift = concentrationShift(value);
-	if (concNote)
-		concNote.textContent = `濃度 ${formatConcentration(value)}（order shift ${shift >= 0 ? "+" : ""}${shift}）`;
+function markConcentration() {
+	if (concSlider) concSlider.value = `${shift}`;
+	if (concNote) {
+		const label = shiftLabel(shift);
+		concNote.textContent = `濃度 s = ${shift.toFixed(2)}${label ? `（${label}）` : ""}`;
+	}
 	const url = new URL(location.href);
-	if (activeConcentration === "standard")
-		url.searchParams.delete("concentration");
-	else if (activeConcentration === "custom")
-		url.searchParams.set("concentration", `${value}`);
-	else url.searchParams.set("concentration", activeConcentration);
+	if (shift === DEFAULT_SHIFT) url.searchParams.delete("concentration");
+	else url.searchParams.set("concentration", `${shift}`);
 	history.replaceState(null, "", url);
 }
 
@@ -204,17 +248,31 @@ function reloadActiveSource() {
 	else if (typeof src.setUrl === "function") src.setUrl(tilesUrl);
 }
 
-function setConcentration(name) {
-	const preset = CONCENTRATION_PRESETS[name];
-	if (!preset || name === activeConcentration) return;
-	hpxHandler.setConcentration(preset.value);
-	activeConcentration = name;
-	reloadActiveSource();
-	markActiveConcentration();
+function queueStyleApply() {
+	if (styleApplyQueued) return;
+	styleApplyQueued = true;
+	requestAnimationFrame(() => {
+		styleApplyQueued = false;
+		applyShiftedStyle();
+	});
 }
 
-for (const [name, btn] of Object.entries(concButtons))
-	btn?.addEventListener("click", () => setConcentration(name));
-markActiveConcentration();
+function setShift(s) {
+	s = clampShift(Math.round(s * 100) / 100);
+	if (s === shift) return;
+	shift = s;
+	hpxHandler.setShift(shift);
+	if (Math.round(shift) !== lastRoundedShift) {
+		lastRoundedShift = Math.round(shift);
+		reloadActiveSource();
+	}
+	queueStyleApply();
+	markConcentration();
+}
+
+concSlider?.addEventListener("input", () => {
+	setShift(Number(concSlider.value));
+});
+markConcentration();
 
 export default map;

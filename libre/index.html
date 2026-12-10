@@ -40,6 +40,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9ede3; }
 }
 #stylenote { margin-top: 5px; color: #ffd479; }
 #concnote { margin-top: 5px; color: #cfe0ee; }
+#card .concrow { margin-top: 7px; display: flex; align-items: center; gap: 6px; }
+#conc-slider { flex: 1; min-width: 0; accent-color: #ffd479; }
+#card .concticks {
+	display: flex; justify-content: space-between;
+	margin: 1px 2px 0 44px; color: #cfe0ee; font-size: 11px;
+}
 </style>
 </head>
 <body>
@@ -54,11 +60,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9ede3; }
 		<button id="style-nightsky" type="button">nightsky</button>
 	</div>
 	<div id="stylenote"></div>
-	<div class="stylerow">濃度:
-		<button id="conc-thin" type="button">うすい</button>
-		<button id="conc-standard" type="button">標準</button>
-		<button id="conc-strong" type="button">濃い</button>
+	<div class="concrow"><label for="conc-slider">濃度:</label>
+		<input id="conc-slider" type="range" min="-2" max="0" step="0.01"
+			value="-1" list="conc-ticks" aria-label="濃度 (concentration shift s)">
+		<datalist id="conc-ticks">
+			<option value="-2"></option>
+			<option value="-1"></option>
+			<option value="0"></option>
+		</datalist>
 	</div>
+	<div class="concticks"><span>うすい −2</span><span>標準 −1</span><span>濃い 0</span></div>
 	<div id="concnote"></div>
 </div>
 <script type="module" src="../src/libre/main.js"></script>

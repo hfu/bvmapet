@@ -108,12 +108,15 @@ export function buildLibreStyle(tilesUrl, attribution) {
 					"fill-extrusion-base": 0,
 				},
 			},
-			// Road edges (present at order 14, from koicha z16).
+			// Road edges (koicha data minzoom 15, i.e. order 13+;
+			// minzoom matches the data ladder so the concentration
+			// style shift moves appearance with content).
 			{
 				id: "bv-road-edges",
 				type: "line",
 				source: "bvmapet",
 				"source-layer": "RdEdg",
+				minzoom: 15,
 				paint: { "line-color": "#b9b9b2", "line-width": 0.7 },
 			},
 			// Roads, minor first so the classified roads draw over them.
@@ -151,11 +154,13 @@ export function buildLibreStyle(tilesUrl, attribution) {
 				},
 			},
 			// Railways: track centre lines under the line centre lines.
+			// RailTrCL is koicha data minzoom 15, like RdEdg.
 			{
 				id: "bv-rail-tracks",
 				type: "line",
 				source: "bvmapet",
 				"source-layer": "RailTrCL",
+				minzoom: 15,
 				paint: { "line-color": "#8a8a8a", "line-width": zw([14, 0.6], [16, 1.0]) },
 			},
 			{

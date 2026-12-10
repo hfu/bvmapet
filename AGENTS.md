@@ -18,8 +18,9 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
   hand-written styles, `src/libre/nightsky.js` the
   bvmap-koicha-nightsky style repointed at the adapter.
 - `src/hpx-source/` — the MapLibre protocol adapter (cover,
-  convert, encode, concentration). Independent module; keep it
-  extractable.
+  convert, encode, concentration shift). Independent module;
+  keep it extractable. `src/libre/shift-style.js` shifts a
+  style's zoom dependence by the same concentration shift.
 - `public/bundle/` — the bundle catalog (`index.json`) and the
   face archive as base64 parts. `public/sw.js` — the delivery
   service worker. The build copies both into `docs/`.
@@ -113,10 +114,15 @@ attribution when repointing its source.
 
 ## Concentration （濃度）
 
-The libre edition's control adjusts how many EqualTiles cells a
-screenful loads — an editorial ratio, unlike scale. Default
-1/1.8 (the house strength, because the source is koicha),
-presets thin 1/8 / standard 1/1.8 / strong 1, `?concentration=`
-overrides. Definition, analogy, and measured cell counts:
-[concentration.md](concentration.md). Keep the name 濃度 /
-concentration in code, UI, and docs.
+The libre edition's slider adjusts how many EqualTiles cells
+a screenful loads — an editorial ratio, unlike scale. It is
+a real-valued shift s in [−2, 0] (default −1 標準， presets
+うすい −2 / 濃い 0, `?concentration=` overrides), applied to
+data and style together: the adapter serves
+`order = round(Z − 2 + s)` and the style's zoom dependence
+is evaluated at Z + s (`src/libre/shift-style.js`), so style
+expectation and data content level stay in lockstep and
+layer-availability gaps (e.g. RdEdg at standard) cannot
+open. Definition, analogy, headroom arithmetic, and measured
+cell counts: [concentration.md](concentration.md). Keep the
+name 濃度 / concentration in code, UI, and docs.
