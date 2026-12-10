@@ -43,6 +43,13 @@ npm run dev     # local development server
 The build output in `docs/` is what GitHub Pages serves (main branch,
 `/docs`).
 
+## License
+
+GPL-3.0 — see [LICENSE](LICENSE). The site bundles the GPL-3.0
+`@ortho-earth/globe` engine, so the whole is licensed the same way,
+the same arrangement as [hfu/tet](https://github.com/hfu/tet).
+(The data and specification attributions above are unaffected.)
+
 ## Data and attribution
 
 - Basemap data: 国土地理院 最適化ベクトルタイル (bvmap),
