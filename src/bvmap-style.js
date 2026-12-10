@@ -78,7 +78,7 @@ export const bvmapStyle = {
 			"source-layer": "BldA",
 			paint: { "fill-color": "#c2ab90" },
 		},
-		// Road edges (present at order 14, from koicha z16).
+		// Road edges (present at every order since the Order = Z - 3 bake).
 		{
 			id: "bv-road-edges",
 			type: "line",

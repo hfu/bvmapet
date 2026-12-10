@@ -11,8 +11,10 @@
 // tile frame, clip with a buffer, quantize -> re-encode as MVT.
 //
 // Design points:
-// - Order rule: order = Z - 2 + shift (the bake-side
-//   correspondence, plus the concentration shift below), clamped
+// - Order rule: order = Z - 2 + shift (the unshifted reading
+//   rule, plus the concentration shift below; the bundle is
+//   baked at Order = Z - 3, so the standard shift -1 reads the
+//   order whose content matches the display zoom), clamped
 //   to the bundle's order range. Below the range the coarsest
 //   cells are reprojected (overzoom of the data side); above it
 //   the finest cells are reprojected at the requested zoom, so

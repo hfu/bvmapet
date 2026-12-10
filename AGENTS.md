@@ -36,12 +36,20 @@ around the station; outside the box there is no data.
 Bake rules (production workspace is outside this repo; the bundle
 arrives here as a finished archive):
 
-- **Bake correspondence: Order = Z − 2** (koicha z14/15/16 →
-  orders 12/13/14). This is a ground-quantity correspondence
-  (quantization step and simplification tolerance). Do not
-  confuse it with reading-side correspondences (the ortho
-  engine's LOD, style zooms, or the concentration shift), which
-  each reader may choose differently.
+- **Bake correspondence: Order = Z − 3** (koicha z15/16/16 →
+  orders 12/13/14; order 14 holds the finest z16 content,
+  vt_flag17 included, in smaller cells). The content level of a
+  cell matches the display zoom it serves at standard
+  concentration (order 12 serves Z15, and so on), which is also
+  the ortho engine's style-zoom convention (order + 3). It was
+  Z − 2 until 2026-12-10, when order 12 (then koicha z14) turned
+  out to lack RdEdg and friends entirely, so road edges never
+  drew at Z15 standard. Do not confuse the bake correspondence
+  with reading-side ones (the adapter's unshifted rule
+  order = Z − 2, the concentration shift, LOD choices), which
+  each reader may choose differently. The cost of Z − 3 is
+  coarser quantization at coarse orders (order 12 step 0.389 m
+  against the source's 0.109 m) and larger coarse tiles.
 - Source tiles carry geometry clipped to a buffer box
   ([−80, E+80]², E = source extent: 8192 at z14/z15, 4096 at
   z16). Before cell assignment, each copy is clipped to its
@@ -59,10 +67,10 @@ arrives here as a finished archive):
 
 ## Delivery: base64 parts + service worker
 
-The archive is a ~13 MB binary. This repository's push path (the
+The archive is a ~17 MB binary. This repository's push path (the
 GitHub connector's `push_files`) carries UTF-8 text only, single
 files up to ~5.27 MB, 16 MiB per call. So the archive is stored
-as base64 text parts (`face1.pmtiles.b64-0..3`, manifest in
+as base64 text parts (`face1.pmtiles.b64-0..5`, manifest in
 `face1.pmtiles.parts.json`) in both `public/bundle/` and
 `docs/bundle/`, and `sw.js` (registered at the site root, scope
 covering both editions) reassembles it, verifies SHA-256, caches
@@ -86,7 +94,7 @@ npm run build   # both editions + docs/ assembly
 Pushing is by snapshot (`github push-files` with a paths
 manifest; see the connector's snapshot-push procedure). Practical
 limits: ~5.27 MB per file, 16 MiB and 2,000 files per call, UTF-8
-text only, no deletions. The bundle parts alone are ~17.5 MB in
+text only, no deletions. The bundle parts alone are ~23 MB in
 `public/` and again in `docs/`, so a bundle replacement takes
 several calls (two parts per call is a safe batch). Record each
 confirmed commit in the adjacent sync record

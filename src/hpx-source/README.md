@@ -42,8 +42,10 @@ this data (max midpoint deviation 0.0038 m vs ~0.097 m tolerance).
 
 ## Rules
 
-- **Order rule**: `order = Z − 2 + shift` (the bake-side
-  correspondence, plus the concentration shift), clamped to
+- **Order rule**: `order = Z − 2 + shift` (the unshifted
+  reading rule, plus the concentration shift; the bundle is
+  baked at Order = Z − 3, so the standard shift −1 reads the
+  order whose content matches the display zoom), clamped to
   `[minOrder, maxOrder]` of the bundle (12–14 here).
   Below the range, the coarsest cells are reprojected; above it,
   the finest cells are reprojected at the requested zoom
