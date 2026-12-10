@@ -104,6 +104,12 @@ baked building vertices back to the stitched source geometry).
   face-coordinate geometry; cell enumeration for a bbox.
 - `mvt-encode.mjs` — minimal MVT 2.1 encoder.
 - `pmtiles-writer.mjs` — minimal PMTiles v3 writer.
+- `bake-geojson.mjs` — bake a GeoJSON FeatureCollection
+  (features carry `properties.layer`, optional
+  `properties._orders` for multi-scale inputs) into the same
+  bundle form. Used for the Syowa Station proof (syowa.md).
+  Target cells with no features are written as valid empty
+  tiles.
 - `verify.mjs` — bundle verification (above).
 - `split-bundle.mjs` — base64 split + service-worker update
   for delivery.

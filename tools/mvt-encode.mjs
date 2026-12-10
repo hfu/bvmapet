@@ -151,7 +151,10 @@ function encodeLayer(layer) {
 export function encodeMVT(layers) {
 	const out = [];
 	for (const layer of layers) {
-		if (!layer.features?.length) continue;
+		// Empty layers are written too: a target cell with no
+		// features still gets a valid (empty) tile, so readers
+		// can tell "inside the bundle, nothing here" from
+		// "outside the bundle".
 		lenField(3, encodeLayer(layer), out);
 	}
 	return Uint8Array.from(out);

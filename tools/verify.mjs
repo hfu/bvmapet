@@ -124,10 +124,14 @@ const statsPath = `${DIR}/stats.json`;
 if (existsSync(statsPath)) {
 	const stats = JSON.parse(readFileSync(statsPath, "utf8"));
 	for (const [order, job] of Object.entries(stats.jobs ?? {})) {
+		const stitchDetail =
+			job.seamEdgesBefore !== undefined
+				? `, seam edges ${job.seamEdgesBefore} -> ${job.seamEdgesAfter}, failed stitch groups ${job.stitch.failedGroups}, orphan holes ${job.stitch.orphanHoles}`
+				: "";
 		ok(
 			`stats-order${order}`,
-			job.emptyCells === 0 && job.over512KB === 0 && job.cutErrors === 0,
-			`target ${job.targetCells}, baked ${job.bakedTiles}, empty ${job.emptyCells}, max ${job.sizeRaw.max} B, seam edges ${job.seamEdgesBefore} -> ${job.seamEdgesAfter}, failed stitch groups ${job.stitch.failedGroups}, orphan holes ${job.stitch.orphanHoles}`,
+			job.over512KB === 0 && job.cutErrors === 0,
+			`target ${job.targetCells}, baked ${job.bakedTiles}, empty ${job.emptyCells}, max ${job.sizeRaw.max} B${stitchDetail}`,
 		);
 	}
 	if (stats.vertexErrorM) {
