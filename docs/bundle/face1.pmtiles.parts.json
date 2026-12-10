@@ -1,7 +1,7 @@
 {
   "archive": "face1.pmtiles",
-  "bytes": 17207306,
-  "sha256": "02992a066e7111a4a9136963d8430b41ab5fd61963f15afde8a0ec072ec1d12e",
+  "bytes": 13139706,
+  "sha256": "a788e834ea1f7ee97eecc668c1419d4f32edf9ee29d6cea2b39c6c42da34fb52",
   "encoding": "base64, split into consecutive character chunks; concatenate the parts in order, then base64-decode",
   "parts": [
     {
@@ -18,15 +18,7 @@
     },
     {
       "file": "face1.pmtiles.b64-3",
-      "chars": 4380000
-    },
-    {
-      "file": "face1.pmtiles.b64-4",
-      "chars": 4380000
-    },
-    {
-      "file": "face1.pmtiles.b64-5",
-      "chars": 1043076
+      "chars": 4379608
     }
   ],
   "note": "The archive is a binary and the repository push path (GitHub connector push_files) carries UTF-8 text only, so the archive is stored as base64 text parts. sw.js reassembles it in the browser and answers Range requests. See README.md."

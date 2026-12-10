@@ -6,7 +6,7 @@
 // buildings, roads split by vt_rdctg, railways).
 //
 // Zoom bookkeeping: the ortho style's zooms are the engine's style
-// zooms (order + 3). The adapter serves order = Z - 2 + shift, so an ortho
+// zooms (order + 3). The adapter serves order = Z - 2, so an ortho
 // stop at style zoom 15/16/17 (orders 12/13/14) is a stop at map
 // zoom 14/15/16 here. The widths below are the ortho values carried
 // to those zooms.

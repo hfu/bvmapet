@@ -28,13 +28,8 @@ zoom Z and the HEALPix order read from the bundle:
 order = Z − 2 + shift,   clamped to the bundle's orders 12–14
 ```
 
-`Z − 2` is the unshifted reading rule (the strong preset). The
-bundle itself is baked at **Order = Z − 3**, so at the standard
-shift (−1) the order read is exactly the order whose content was
-baked for that display zoom: order 12 holds koicha z15 content
-and serves Z15, order 13 holds z16 and serves Z16, order 14
-holds the finest z16 content and serves Z17. The shift is the
-concentration: the
+`Z − 2` is the bake-side correspondence (Order = Z − 2, the rule
+the bundle was baked with). The shift is the concentration: the
 adapter takes a target ratio of loaded cell counts against the
 unshifted rule and converts it to a whole order step
 (`concentrationShift()` in `src/hpx-source/`; steps round away
@@ -75,20 +70,6 @@ and Z17/Z18 the bundle's order range (12–14) clamps the rule, so
 concentration has no effect there — the bundle, not the control,
 is the limit. A bundle baked over more orders would widen the
 range where concentration acts.
-
-A third note, learned the hard way: thinning also drops whole
-layers that exist only at finer source zooms. When the bundle
-was baked at Order = Z − 2, order 12 held koicha z14 content,
-which has no RdEdg (road edges) at all — so at standard
-concentration Z15 drew no road edges, though the style asked
-for them from minzoom 15. Rebaking at Order = Z − 3 aligned the
-content level with the display zoom each order serves at
-standard concentration, and the cliff is gone there. It remains
-on the thin side and outside the bundle's order range: the
-source is a zoom ladder, and a ladder has steps. Concentration
-also counts cells, not bytes — the Z − 3 bundle's coarse cells
-are heavier (order 12 median tile 236 KB raw), so a thinner
-pour is not automatically a lighter one.
 
 The point stands without the numbers: scale is given, concentration
 is chosen. Naming the choice is what makes it adjustable.

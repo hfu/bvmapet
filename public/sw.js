@@ -1,9 +1,9 @@
 /* bvmapet tile delivery.
  *
- * The EqualTiles bundle's archive (bundle/face1.pmtiles, ~17 MB) is a
+ * The EqualTiles bundle's archive (bundle/face1.pmtiles, ~13 MB) is a
  * binary, and this repository's push path (the GitHub connector's
  * push_files) carries UTF-8 text only. The archive is therefore
- * stored as base64 text parts (bundle/face1.pmtiles.b64-0..5, see
+ * stored as base64 text parts (bundle/face1.pmtiles.b64-0..3, see
  * bundle/face1.pmtiles.parts.json) and this service worker
  * reassembles it in the browser, verifies its SHA-256, and answers
  * the engine's HTTP Range requests for the archive from the
@@ -14,10 +14,10 @@
  * aside, so this shim retires itself.
  */
 
-const PARTS = ["face1.pmtiles.b64-0", "face1.pmtiles.b64-1", "face1.pmtiles.b64-2", "face1.pmtiles.b64-3", "face1.pmtiles.b64-4", "face1.pmtiles.b64-5"];
-const BYTES = 17207306;
-const SHA256 = "02992a066e7111a4a9136963d8430b41ab5fd61963f15afde8a0ec072ec1d12e";
-const CACHE_NAME = "bvmapet-bundle-v3";
+const PARTS = ["face1.pmtiles.b64-0", "face1.pmtiles.b64-1", "face1.pmtiles.b64-2", "face1.pmtiles.b64-3"];
+const BYTES = 13139706;
+const SHA256 = "a788e834ea1f7ee97eecc668c1419d4f32edf9ee29d6cea2b39c6c42da34fb52";
+const CACHE_NAME = "bvmapet-bundle-v2";
 const CACHE_KEY = "https://bvmapet.invalid/face1.pmtiles.bin";
 const ARCHIVE_PATH = "/bundle/face1.pmtiles";
 

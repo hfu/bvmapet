@@ -6,11 +6,9 @@ tiles (bvmap), served at stars.optgeo.org — re-assigned to
 by two different engines. No tile server, no API key.
 
 The bundle: face 1 (the north polar cap face), orders 12–14,
-holding koicha z15/z16/z16 over a 10 km × 10 km box around
+holding koicha z14/z15/z16 over a 10 km × 10 km box around
 Sapporo station (43.0686°N, 141.3508°E), baked with
-**Order = Z − 3** (each order's content level matches the
-display zoom it serves at standard concentration), face
-coordinates (x = ix north-east, y = iy
+**Order = Z − 2**, face coordinates (x = ix north-east, y = iy
 north-west, y up), MVT inside. Features split at source tile
 boundaries are stitched before cell assignment, so seams remain
 only at HEALPix cell boundaries. Outside the box there is no
@@ -58,9 +56,9 @@ page linking to both editions.
 
 `docs/bundle/` holds the bundle catalog (`index.json`) and the face
 archive, shared by both editions. The archive `face1.pmtiles` is a
-~17 MB binary, and this repository's push path (the GitHub connector's
+~13 MB binary, and this repository's push path (the GitHub connector's
 `push_files`) carries UTF-8 text only, so the archive is stored as
-base64 text parts (`face1.pmtiles.b64-0..5`, manifest in
+base64 text parts (`face1.pmtiles.b64-0..3`, manifest in
 `face1.pmtiles.parts.json`). At runtime, `sw.js` (a service worker
 registered at the site root, so its scope covers both editions)
 reassembles the parts, checks the SHA-256, caches the bytes, and
