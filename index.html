@@ -4,122 +4,94 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bvmapet — bvmap in EqualTiles</title>
-<link rel="stylesheet" href="/src/style.css">
 <style>
-/* Boot progress (this block is inline on purpose: it must be usable
-   before the bundled script and stylesheet arrive). The list mirrors
-   the real boot stages only — each item is checked by src/main.js (or
-   by the engine's "load" event, which is frame1) as that stage
-   actually completes. No percentages, no timer-driven motion. */
-#boot-progress {
-	position: fixed;
-	top: 12px;
-	left: 12px;
-	z-index: 20;
-	pointer-events: none;
-	background: rgba(18, 24, 34, 0.82);
-	color: #eef3f8;
-	font: 12px/1.5 system-ui, sans-serif;
-	padding: 10px 14px 11px;
-	border-radius: 10px;
-	box-shadow: 0 2px 10px rgba(10, 20, 30, 0.35);
-	transition: opacity 0.4s ease;
-}
-#boot-progress.hide {
-	opacity: 0;
-}
-#boot-progress .bp-title {
-	font-weight: 600;
-	letter-spacing: 0.02em;
-	margin-bottom: 4px;
-}
-#boot-progress ol {
+body {
 	margin: 0;
-	padding: 0;
-	list-style: none;
+	background: #e9ede3;
+	color: #22303c;
+	font: 15px/1.65 system-ui, sans-serif;
 }
-#boot-progress li {
-	color: rgba(238, 243, 248, 0.45);
-	white-space: nowrap;
+main {
+	max-width: 640px;
+	margin: 0 auto;
+	padding: 48px 20px 64px;
 }
-#boot-progress li::before {
-	content: "·";
-	display: inline-block;
-	width: 1.1em;
-	color: rgba(238, 243, 248, 0.45);
+h1 {
+	font-size: 26px;
+	margin: 0 0 6px;
+	letter-spacing: 0.01em;
 }
-#boot-progress li.active {
-	color: #eef3f8;
+h1 .sub {
+	display: block;
+	font-size: 14px;
+	font-weight: 400;
+	color: #5a6a72;
+	margin-top: 4px;
 }
-#boot-progress li.active::before {
-	content: "›";
-	color: #ffd479;
+p { margin: 12px 0; }
+.editions {
+	display: grid;
+	gap: 12px;
+	margin: 28px 0;
 }
-#boot-progress li.done {
-	color: rgba(238, 243, 248, 0.85);
+.editions a {
+	display: block;
+	background: #ffffff;
+	border: 1px solid #cfd8cc;
+	border-radius: 10px;
+	padding: 16px 18px;
+	color: inherit;
+	text-decoration: none;
 }
-#boot-progress li.done::before {
-	content: "✓";
-	color: #8fd18b;
+.editions a:hover { border-color: #8aa585; }
+.editions .name {
+	font-weight: 600;
+	font-size: 17px;
+	color: #1d4ed8;
 }
+.editions .desc {
+	display: block;
+	margin-top: 4px;
+	font-size: 13.5px;
+	color: #44545e;
+}
+footer {
+	margin-top: 36px;
+	font-size: 12.5px;
+	color: #5a6a72;
+}
+a { color: #1d4ed8; }
 </style>
 </head>
 <body>
-<div id="map"></div>
-<div id="boot-progress" role="status" aria-label="Loading progress">
-	<div class="bp-title">bvmapet — bvmap in EqualTiles</div>
-	<ol>
-		<li data-step="script" class="active">Loading script</li>
-		<li data-step="delivery">Preparing tile delivery</li>
-		<li data-step="engine">Starting globe engine</li>
-		<li data-step="renderer">Preparing renderer · loading first tiles</li>
-		<li data-step="frame">First frame</li>
-	</ol>
-</div>
-<script>
-/* Boot progress driver. src/main.js calls step(id) as each real stage
-   completes and done() when the engine's "load" event (frame1) fires.
-   If the engine puts up its own #fatal notice (unsupported browser,
-   GPU not responding, or its slow-start watchdog), this card steps
-   aside so the two never overlap. */
-window.__bvmapetBoot = (() => {
-	const root = document.getElementById("boot-progress");
-	const items = [...root.querySelectorAll("[data-step]")];
-	const index = Object.fromEntries(items.map((el, i) => [el.dataset.step, i]));
-	let gone = false;
-	const mo = new MutationObserver(() => {
-		if (document.getElementById("fatal")) remove();
-	});
-	mo.observe(document.body, { childList: true, subtree: true });
-	function remove() {
-		if (gone) return;
-		gone = true;
-		mo.disconnect();
-		root.remove();
-	}
-	function step(id) {
-		const i = index[id];
-		if (i == null || gone) return;
-		items.forEach((el, j) => {
-			el.classList.toggle("done", j <= i);
-			el.classList.toggle("active", j === i + 1);
-		});
-	}
-	function done() {
-		if (gone) return;
-		items.forEach((el) => {
-			el.classList.add("done");
-			el.classList.remove("active");
-		});
-		// Linger briefly on the completed list, then fade out.
-		setTimeout(() => {
-			root.classList.add("hide");
-			setTimeout(remove, 450);
-		}, 500);
-	}
-	return { step, done, fail: remove };
-})();
-</script>
-<script type="module" src="/src/main.js"></script>
+<main>
+	<h1>bvmapet — bvmap in EqualTiles
+		<span class="sub">GSI's optimized vector tiles (bvmap) re-assigned to HEALPix equal-area cells</span>
+	</h1>
+	<p>One bundle — face 1 (the north polar cap face), orders 12–14,
+	holding bvmap z14/z15/z16 over a 10 km × 10 km box around Sapporo
+	station, baked with Order = Z − 2 in HEALPix face coordinates —
+	read by two different engines. Both editions read the same bundle
+	under <code>bundle/</code>; neither uses a tile server or an API key.</p>
+	<div class="editions">
+		<a href="./ortho/">
+			<span class="name">ortho edition →</span>
+			<span class="desc">The bundle read natively by the
+			@ortho-earth/globe engine, which draws the HEALPix cells
+			as they are, on a globe.</span>
+		</a>
+		<a href="./libre/">
+			<span class="name">libre edition →</span>
+			<span class="desc">The same bundle read by MapLibre GL JS,
+			through the hpx-source protocol adapter, which reprojects
+			the cells into Web-Mercator z/x/y vector tiles on the fly.</span>
+		</a>
+	</div>
+	<footer>
+		出典：<a href="https://maps.gsi.go.jp/vector/">国土地理院 最適化ベクトルタイル</a>（bvmap）を HEALPix セルに再配分 ·
+		EqualTiles specification (CC BY 4.0) ·
+		<a href="https://github.com/hfu/bvmapet">hfu/bvmapet</a> (GPL-3.0)
+	</footer>
+</main>
 </body>
 </html>

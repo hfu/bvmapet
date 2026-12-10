@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bvmapet — bvmap in EqualTiles</title>
+<link rel="stylesheet" href="../src/style.css">
+<style>
+/* Boot progress (this block is inline on purpose: it must be usable
+   before the bundled script and stylesheet arrive). The list mirrors
+   the real boot stages only — each item is checked by src/main.js (or
+   by the engine's "load" event, which is frame1) as that stage
+   actually completes. No percentages, no timer-driven motion. */
+#boot-progress {
+	position: fixed;
+	top: 12px;
+	left: 12px;
+	z-index: 20;
+	pointer-events: none;
+	background: rgba(18, 24, 34, 0.82);
+	color: #eef3f8;
+	font: 12px/1.5 system-ui, sans-serif;
+	padding: 10px 14px 11px;
+	border-radius: 10px;
+	box-shadow: 0 2px 10px rgba(10, 20, 30, 0.35);
+	transition: opacity 0.4s ease;
+}
+#boot-progress.hide {
+	opacity: 0;
+}
+#boot-progress .bp-title {
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	margin-bottom: 4px;
+}
+#boot-progress ol {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+#boot-progress li {
+	color: rgba(238, 243, 248, 0.45);
+	white-space: nowrap;
+}
+#boot-progress li::before {
+	content: "·";
+	display: inline-block;
+	width: 1.1em;
+	color: rgba(238, 243, 248, 0.45);
+}
+#boot-progress li.active {
+	color: #eef3f8;
+}
+#boot-progress li.active::before {
+	content: "›";
+	color: #ffd479;
+}
+#boot-progress li.done {
+	color: rgba(238, 243, 248, 0.85);
+}
+#boot-progress li.done::before {
+	content: "✓";
+	color: #8fd18b;
+}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="boot-progress" role="status" aria-label="Loading progress">
+	<div class="bp-title">bvmapet — bvmap in EqualTiles</div>
+	<ol>
+		<li data-step="script" class="active">Loading script</li>
+		<li data-step="delivery">Preparing tile delivery</li>
+		<li data-step="engine">Starting globe engine</li>
+		<li data-step="renderer">Preparing renderer · loading first tiles</li>
+		<li data-step="frame">First frame</li>
+	</ol>
+</div>
+<script>
+/* Boot progress driver. src/main.js calls step(id) as each real stage
+   completes and done() when the engine's "load" event (frame1) fires.
+   If the engine puts up its own #fatal notice (unsupported browser,
+   GPU not responding, or its slow-start watchdog), this card steps
+   aside so the two never overlap. */
+window.__bvmapetBoot = (() => {
+	const root = document.getElementById("boot-progress");
+	const items = [...root.querySelectorAll("[data-step]")];
+	const index = Object.fromEntries(items.map((el, i) => [el.dataset.step, i]));
+	let gone = false;
+	const mo = new MutationObserver(() => {
+		if (document.getElementById("fatal")) remove();
+	});
+	mo.observe(document.body, { childList: true, subtree: true });
+	function remove() {
+		if (gone) return;
+		gone = true;
+		mo.disconnect();
+		root.remove();
+	}
+	function step(id) {
+		const i = index[id];
+		if (i == null || gone) return;
+		items.forEach((el, j) => {
+			el.classList.toggle("done", j <= i);
+			el.classList.toggle("active", j === i + 1);
+		});
+	}
+	function done() {
+		if (gone) return;
+		items.forEach((el) => {
+			el.classList.add("done");
+			el.classList.remove("active");
+		});
+		// Linger briefly on the completed list, then fade out.
+		setTimeout(() => {
+			root.classList.add("hide");
+			setTimeout(remove, 450);
+		}, 500);
+	}
+	return { step, done, fail: remove };
+})();
+</script>
+<script type="module" src="../src/main.js"></script>
+</body>
+</html>

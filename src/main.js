@@ -1,14 +1,15 @@
-// bvmapet — bvmap in EqualTiles.
+// bvmapet — bvmap in EqualTiles, ortho edition (docs/ortho/).
 // GSI's optimized vector tiles (bvmap, optimal_bvmap-v1) re-assigned
 // to HEALPix equal-area cells and rendered with the @ortho-earth/globe
 // engine. Phase 2 prototype: one bundle (face 1, orders 12-14) holding
 // bvmap z14/z15/z16 over a 10 km x 10 km box around Sapporo station,
 // baked in Phase 1 (Order = Z - 2, face coordinates, MVT).
 //
-// The bundle sits next to this page under ./bundle/ (index.json +
-// face1.pmtiles). The archive is a ~10 MB binary and the repository's
-// push path carries text only, so it travels as base64 text parts and
-// a service worker (sw.js) reassembles it and answers the engine's
+// The bundle sits at the site root under ../bundle/ (index.json +
+// face1.pmtiles), shared with the MapLibre edition. The archive is a
+// ~10 MB binary and the repository's push path carries text only, so
+// it travels as base64 text parts and a service worker (../sw.js,
+// scope = the site root) reassembles it and answers the engine's
 // HTTP Range requests. Nothing here waits on the network before
 // createGlobe except that worker's registration: the attribution is a
 // constant, not a fetch (a lesson from tet, where reading a catalog
@@ -26,7 +27,7 @@ import { bvmapStyle } from "./bvmap-style.js";
 const boot = window.__bvmapetBoot;
 boot?.step("script");
 
-const BUNDLE_URL = "./bundle/";
+const BUNDLE_URL = "../bundle/";
 
 // Attribution for the bundle: GSI data, re-distributed into HEALPix
 // cells. Constant text — deliberately not fetched (see header note).
@@ -41,7 +42,7 @@ const BUNDLE_ATTRIBUTION =
 async function prepareDelivery() {
 	if (!("serviceWorker" in navigator)) return false;
 	try {
-		await navigator.serviceWorker.register("./sw.js");
+		await navigator.serviceWorker.register("../sw.js");
 		await navigator.serviceWorker.ready;
 		if (navigator.serviceWorker.controller) return true;
 		await new Promise((resolve) => {

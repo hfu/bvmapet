@@ -1,47 +1,75 @@
 # bvmapet — bvmap in EqualTiles
 
 GSI's optimized vector tiles (**bvmap**, `optimal_bvmap-v1`) re-assigned
-to **HEALPix** equal-area cells (EqualTiles form) and rendered with the
-[`@ortho-earth/globe`](https://www.npmjs.com/package/@ortho-earth/globe)
-engine (version 2.5.1, pinned) — no MapLibre, no tile server, no API key.
+to **HEALPix** equal-area cells (EqualTiles form) — one bundle, read by
+two different engines. No tile server, no API key.
 
-Phase 2 prototype. The map shows one bundle: face 1 (the north polar
-cap face), orders 12–14, holding bvmap z14/z15/z16 over a 10 km × 10 km
-box around Sapporo station (43.0686°N, 141.3508°E), baked in Phase 1
-with **Order = Z − 2**, face coordinates (x = ix north-east, y = iy
-north-west, y up), MVT inside. Outside the box there is no data — the
-backdrop is a plain land colour.
+The bundle: face 1 (the north polar cap face), orders 12–14, holding
+bvmap z14/z15/z16 over a 10 km × 10 km box around Sapporo station
+(43.0686°N, 141.3508°E), baked in Phase 1 with **Order = Z − 2**, face
+coordinates (x = ix north-east, y = iy north-west, y up), MVT inside.
+Outside the box there is no data — the backdrop is a plain land colour.
 
-- Style: written for the GSI layer names in `src/bvmap-style.js`
-  (background, water, roads split by `vt_rdctg`, railways, buildings).
-  Place-name labels are not drawn in this prototype.
-- Overzoom: past order 14 the engine falls back to the parent cell, so
-  the map does not disappear when zoomed in.
+## The two editions
+
+- **ortho edition** — <https://hfu.github.io/bvmapet/ortho/>
+  The bundle read natively by the
+  [`@ortho-earth/globe`](https://www.npmjs.com/package/@ortho-earth/globe)
+  engine (version 2.5.1, pinned), which draws the HEALPix cells as
+  they are, on a globe. Style in `src/bvmap-style.js`, written for the
+  GSI layer names (background, water, roads split by `vt_rdctg`,
+  railways, buildings stood up at a uniform 10 m). Overzoom: past
+  order 14 the engine falls back to the parent cell, so the map does
+  not disappear when zoomed in.
+- **libre edition** — <https://hfu.github.io/bvmapet/libre/>
+  The same bundle read by [MapLibre GL JS](https://maplibre.org/),
+  through the **hpx-source protocol adapter** (`src/hpx-source/`):
+  a MapLibre `addProtocol` handler that reprojects the HEALPix
+  cells into Web-Mercator z/x/y vector tiles on the fly
+  (order = Z − 2, clamped to 12–14; decoded + converted cells are
+  cached per cell). Style in `src/libre/style.js`, with the same
+  intent as the ortho style; buildings are fill-extrusions at the
+  same uniform 10 m.
+
+Place-name labels (Anno) are not drawn in either edition in this
+prototype: the ortho style leaves them out, and on the MapLibre side
+a symbol layer needs a glyph source with CJK coverage, which is a
+separate arrangement. The adapter does carry Anno points through
+into the tiles.
+
+The site root <https://hfu.github.io/bvmapet/> is a minimal entry
+page linking to both editions.
 
 ## How the bundle travels
 
 `docs/bundle/` holds the bundle catalog (`index.json`) and the face
-archive. The archive `face1.pmtiles` is a ~10 MB binary, and this
-repository's push path (the GitHub connector's `push_files`) carries
-UTF-8 text only, so the archive is stored as base64 text parts
-(`face1.pmtiles.b64-0..2`, manifest in `face1.pmtiles.parts.json`).
-At runtime, `sw.js` (a service worker) reassembles the parts, checks
-the SHA-256, caches the bytes, and answers the engine's HTTP Range
-requests. If a real `face1.pmtiles` is ever hosted next to the parts,
-the worker detects it and steps aside.
+archive, shared by both editions. The archive `face1.pmtiles` is a
+~10 MB binary, and this repository's push path (the GitHub connector's
+`push_files`) carries UTF-8 text only, so the archive is stored as
+base64 text parts (`face1.pmtiles.b64-0..2`, manifest in
+`face1.pmtiles.parts.json`). At runtime, `sw.js` (a service worker
+registered at the site root, so its scope covers both editions)
+reassembles the parts, checks the SHA-256, caches the bytes, and
+answers the readers' HTTP Range requests. If a real `face1.pmtiles`
+is ever hosted next to the parts, the worker detects it and steps
+aside.
 
 ## Build
 
-Sources are in `src/`; the entry page is `index.html` at the root.
+Sources: `index.html` at the root is the entry page; `ortho/` and
+`libre/` hold the two editions' pages; shared code is in `src/`
+(the adapter is `src/hpx-source/`, with its own README).
 
 ```sh
 npm install
-npm run build   # writes docs/ (index.html with inlined JS/CSS + engine chunks + bundle)
-npm run dev     # local development server
+npm run build   # builds both editions and assembles docs/
+npm run dev     # ortho edition, local development server
+npm run dev:libre
 ```
 
 The build output in `docs/` is what GitHub Pages serves (main branch,
-`/docs`).
+`/docs`): `docs/index.html` (entry), `docs/ortho/`, `docs/libre/`,
+`docs/sw.js`, `docs/bundle/`.
 
 ## License
 
