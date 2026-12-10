@@ -22,6 +22,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9ede3; }
 }
 #card .t { font-weight: 600; letter-spacing: 0.02em; }
 #card a { color: #ffd479; }
+#card .stylerow { margin-top: 7px; display: flex; align-items: center; gap: 6px; }
+#card .stylerow button {
+	font: inherit;
+	color: #eef3f8;
+	background: rgba(255, 255, 255, 0.10);
+	border: 1px solid rgba(255, 255, 255, 0.25);
+	border-radius: 6px;
+	padding: 1px 9px;
+	cursor: pointer;
+}
+#card .stylerow button.on {
+	background: #ffd479;
+	border-color: #ffd479;
+	color: #18222e;
+	font-weight: 600;
+}
+#stylenote { margin-top: 5px; color: #ffd479; }
 </style>
 </head>
 <body>
@@ -31,6 +48,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9ede3; }
 	<div>The EqualTiles bundle (HEALPix cells) reprojected on the fly
 	for MapLibre GL JS by the hpx-source protocol adapter.
 	<a href="../ortho/">ortho edition</a> · <a href="../">bvmapet</a></div>
+	<div class="stylerow">Style:
+		<button id="style-bvmapet" type="button">bvmapet</button>
+		<button id="style-nightsky" type="button">nightsky</button>
+	</div>
+	<div id="stylenote"></div>
 </div>
 <script type="module" src="../src/libre/main.js"></script>
 </body>

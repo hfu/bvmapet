@@ -14,11 +14,19 @@
 // before the adapter's PMTiles reads start, so registration is
 // awaited first (on a first visit the worker's clients.claim()
 // makes it take control without a reload).
+//
+// Two styles, switchable in the card and by ?style=:
+//   - "bvmapet" (default): the hand-written style in ./style.js.
+//   - "nightsky": dwg7's bvmap-nightsky, fetched from
+//     stars.optgeo.org with its source repointed at the adapter
+//     (./nightsky.js). Its glyphs endpoint serves the CJK ranges,
+//     so the Anno place-name labels render under this style.
 
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { registerHpxProtocol } from "../hpx-source/index.js";
 import { buildLibreStyle } from "./style.js";
+import { buildNightskyStyle } from "./nightsky.js";
 
 const ARCHIVE_URL = new URL("../bundle/face1.pmtiles", document.baseURI).href;
 
@@ -73,5 +81,52 @@ const map = new maplibregl.Map({
 });
 map.addControl(new maplibregl.NavigationControl(), "top-right");
 map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
+
+// --- Style switching (card buttons + ?style=) ---
+
+const styleNote = document.getElementById("stylenote");
+const styleButtons = {
+	bvmapet: document.getElementById("style-bvmapet"),
+	nightsky: document.getElementById("style-nightsky"),
+};
+let activeStyle = "bvmapet";
+
+function markActiveStyle() {
+	for (const [name, btn] of Object.entries(styleButtons))
+		btn?.classList.toggle("on", name === activeStyle);
+	const url = new URL(location.href);
+	if (activeStyle === "bvmapet") url.searchParams.delete("style");
+	else url.searchParams.set("style", activeStyle);
+	history.replaceState(null, "", url);
+}
+
+async function switchStyle(name) {
+	if (name === activeStyle) return;
+	if (name === "nightsky") {
+		if (styleNote) styleNote.textContent = "loading nightsky style…";
+		try {
+			map.setStyle(await buildNightskyStyle(tilesUrl, BUNDLE_ATTRIBUTION));
+			activeStyle = "nightsky";
+			if (styleNote) styleNote.textContent = "";
+		} catch (err) {
+			console.warn("[bvmapet libre] nightsky style unavailable:", err);
+			if (styleNote)
+				styleNote.textContent =
+					"nightsky style could not be loaded; staying on bvmapet.";
+		}
+	} else {
+		map.setStyle(buildLibreStyle(tilesUrl, BUNDLE_ATTRIBUTION));
+		activeStyle = "bvmapet";
+		if (styleNote) styleNote.textContent = "";
+	}
+	markActiveStyle();
+}
+
+for (const [name, btn] of Object.entries(styleButtons))
+	btn?.addEventListener("click", () => switchStyle(name));
+markActiveStyle();
+
+if (new URLSearchParams(location.search).get("style") === "nightsky")
+	switchStyle("nightsky");
 
 export default map;

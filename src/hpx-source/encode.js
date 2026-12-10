@@ -1,8 +1,21 @@
 // Converted cells (features in lon/lat) -> one Web-Mercator z/x/y
 // vector tile: project into the tile's coordinate frame, clip to the
 // tile plus a buffer, quantize to integers, fix ring winding to the
-// MVT convention (y down: shells clockwise in (x, y) area terms as
-// vt-pbf / geojson-vt expects), and encode with vt-pbf.
+// MVT convention, and encode with vt-pbf.
+//
+// The winding convention (verified against the original bvmap
+// z/x/y tiles, which render correctly in MapLibre): in tile
+// coordinates, shells have NEGATIVE vtArea as computed below —
+// equivalently positive signed area in MapLibre's classifyRings
+// formula (MapLibre's signedArea is the negation of vtArea) — and
+// holes have positive vtArea. Projecting lon/lat into the y-down
+// tile frame flips the orientation the face-coordinate source
+// carries, so shells arrive here with positive vtArea and must be
+// reversed. Getting this backwards leaves 2D fill looking fine
+// (classifyRings groups rings relative to the first ring, and
+// earcut is orientation-tolerant) but inverts the wall normals
+// that FillExtrusionBucket derives from the traversal direction,
+// which shows up as broken fill-extrusion walls and roofs.
 //
 // The clipping and winding code is the benchmark's, unchanged in
 // behaviour (adapter-bench verified its output vertex-for-vertex
@@ -204,7 +217,9 @@ export function projectClip(convertedList, z, x, y) {
 							let a = vtArea(q);
 							if (a === 0) return;
 							const isShell = f.shells[pi];
-							if ((isShell && a < 0) || (!isShell && a > 0)) q.reverse();
+							// MVT convention: shells vtArea < 0, holes
+							// vtArea > 0 (see the header note).
+							if ((isShell && a > 0) || (!isShell && a < 0)) q.reverse();
 							q.push(q[0]); // close
 							rings.push(q);
 						}
