@@ -1,27 +1,27 @@
 {
-  "made": "2026-12-10T01:11:06.213Z",
-  "source": "bvmap (GSI optimal_bvmap-v1), z14/z15/z16 baked at orders 12/13/14 (Order = Z - 2), Sapporo 10km x 10km",
+  "made": "2026-12-10T10:38:58.483Z",
+  "source": "bvmap-koicha (dwg7, processed from GSI optimal_bvmap), z14/z15/z16 baked at orders 12/13/14 (Order = Z - 2), source-tile-boundary fragments stitched before cell assignment, Sapporo 10km x 10km",
   "layers": [
     "AdmArea",
     "AdmBdry",
     "Anno",
     "BldA",
     "Cntr",
-    "PwrTrnsmL",
-    "RailCL",
     "RdCL",
     "RvrCL",
-    "SpcfArea",
-    "WA",
     "TpgphLine",
+    "WA",
+    "SpcfArea",
     "WStrL",
-    "StrctArea",
+    "PwrTrnsmL",
+    "RailCL",
     "StrctLine",
+    "StrctArea",
     "RdCompt",
     "RdEdg",
     "WL",
-    "RailTrCL",
-    "WRltLine"
+    "WRltLine",
+    "RailTrCL"
   ],
   "minOrder": 12,
   "maxOrder": 14,
@@ -36,9 +36,9 @@
       "face": 1,
       "file": "face1.pmtiles",
       "tiles": 966,
-      "bytes": 10008923
+      "bytes": 13139706
     }
   ],
   "tiles": 966,
-  "bytes": 10008923
+  "bytes": 13139706
 }
