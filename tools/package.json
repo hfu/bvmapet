@@ -1,0 +1,1 @@
+{"dependencies":{"@maplibre/mlt":"^1.4.0","pmtiles":"^4.5.0"},"description":"Bake and verification tools for bvmapet EqualTiles bundles. Run from the repository root (node tools/bake.mjs ...); dependencies resolve from the root node_modules, or install here standalone.","license":"GPL-3.0-or-later","name":"bvmapet-tools","private":true,"type":"module"}

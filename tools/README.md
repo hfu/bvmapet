@@ -1,0 +1,109 @@
+# tools — baking an EqualTiles bundle
+
+The production recipe, in this repository. Everything runs from
+the repository root with the root `node_modules`
+(`npm install`); `tools/package.json` declares the two external
+dependencies (`@maplibre/mlt` for reading the source tiles,
+`pmtiles` for the independent verification read) so the tools
+can also be installed standalone. HEALPix math, cell
+assignment, MVT encoding, and the PMTiles writer are this
+repository's own code — no ortho-earth dependency anywhere in
+the bake path.
+
+## Recipe
+
+```sh
+# 1. Bake: Mercator MLT tiles -> EqualTiles bundle directory
+#    (face<N>.pmtiles per face, index.json, stats.json).
+#    Source zoom is order + 2 (Order = Z - 2).
+node tools/bake.mjs \
+  --bbox 141.28925,43.02363,141.41235,43.11357 \
+  --orders 11,12,13,14 \
+  --out /tmp/bvmapet-bundle \
+  --cache /tmp/bvmapet-cache
+
+# 2. Verify: independent PMTiles read, every target cell
+#    present and decodable, tile-size limit, layer inventory,
+#    seam accounting and vertex error from stats.json.
+node tools/verify.mjs --dir /tmp/bvmapet-bundle \
+  --bbox 141.28925,43.02363,141.41235,43.11357
+
+# 3. Deliver: split the archive into base64 parts for the
+#    text-only push path and update the service worker.
+node tools/split-bundle.mjs \
+  --archive /tmp/bvmapet-bundle/face1.pmtiles \
+  --index /tmp/bvmapet-bundle/index.json \
+  --out public/bundle \
+  --sw public/sw.js \
+  --cache-name bvmapet-bundle-v3
+
+# 4. Rebuild the site so docs/ matches, then push
+#    (bundle parts one file per push call; see AGENTS.md).
+npm run build
+```
+
+Inputs are parameters: `--bbox` (west,south,east,north),
+`--orders`, `--source` (URL template with `{z}/{x}/{y}`,
+default bvmap-koicha on stars.optgeo.org), `--cache` (source
+tile cache; delete to refetch), and `--name` / `--description`
+/ `--attribution` / `--source-desc` for the archive metadata
+and catalog. The output is a bundle directory in the same form
+the site serves: one PMTiles archive per HEALPix face, MVT
+inside, face coordinates (y up), extent 4096, plus `index.json`
+(the catalog) and `stats.json` (the bake record).
+
+## How the bake works
+
+1. **Cells.** Target cells are the HEALPix cells intersecting
+   the bbox at each order (`cellsInBbox` in `cellassign.mjs`,
+   generated from the in-repo HEALPix math — no precomputed
+   cell list).
+2. **Fetch.** Source tiles covering the cell-union bbox plus a
+   one-tile margin, at zoom order + 2. The source extent is
+   measured per job (koicha: 8192 at z13–z15, 4096 at z16).
+3. **Core clip + stitch.** Each source tile carries features
+   clipped to a buffer box around its core, so a
+   boundary-crossing feature appears as overlapping copies in
+   neighbouring tiles. Each copy is clipped to its tile's core
+   (core fragments tile the plane without overlap), then
+   fragments of the same layer and properties are stitched
+   back together: polygons by cancelling shared seam edges on
+   core boundaries (with exact integer area checks), lines by
+   joining degree-2 boundary endpoints, points by
+   deduplication. After stitching, seams remain only at
+   HEALPix cell boundaries.
+4. **Cell assignment.** Stitched features are cut at cell
+   boundaries in face coordinates and quantized to the cell's
+   extent grid (`cellassign.mjs`). Edges are densified in
+   lon/lat first so no segment spans more than about a quarter
+   cell. A feature whose first vertex is in one face but which
+   crosses into another is clipped in the first face's extended
+   coordinates and the out-of-face pieces are dropped — bundles
+   so far sit inside one face; crossing a face boundary is a
+   known limit.
+5. **Encode + pack.** Per-cell layers are encoded as MVT 2.1
+   (`mvt-encode.mjs`; polygon ClosePath leaves the delta cursor
+   at the last LineTo point, the EqualTiles bundle convention
+   the adapter's decoder reads) and packed into per-face
+   PMTiles v3 archives (`pmtiles-writer.mjs`, gzip tiles, no
+   leaf directories, no deduplication).
+
+`stats.json` records, per order: target/baked/empty cells,
+tile-size distribution, seam edges before/after stitching,
+stitch failures and orphan holes, the layer inventory, and —
+at the finest order — a sampled vertex error (distance from
+baked building vertices back to the stitched source geometry).
+`tools/verify.mjs` turns those into pass/fail checks.
+
+## Files
+
+- `bake.mjs` — the bake (fetch, core clip, stitch, assign,
+  encode, pack). The stitching core is the Phase 2 production
+  code, parameterised.
+- `cellassign.mjs` — lon/lat geometry to per-cell
+  face-coordinate geometry; cell enumeration for a bbox.
+- `mvt-encode.mjs` — minimal MVT 2.1 encoder.
+- `pmtiles-writer.mjs` — minimal PMTiles v3 writer.
+- `verify.mjs` — bundle verification (above).
+- `split-bundle.mjs` — base64 split + service-worker update
+  for delivery.

@@ -29,6 +29,10 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
   service worker. The build copies both into `docs/`.
 - `scripts/build.mjs` — `npm run build` builds both editions and
   assembles `docs/`.
+- `tools/` — the bake recipe (`tools/README.md`): `bake.mjs`
+  (fetch, core clip, stitch, cell assignment, MVT encode,
+  PMTiles pack), `verify.mjs`, `split-bundle.mjs`. No
+  ortho-earth dependency in the bake path.
 
 ## The bundle
 
@@ -37,8 +41,8 @@ One PMTiles archive per face (`face1.pmtiles`, face 1, orders
 y = iy north-west, **y up**), extent 4096. Sapporo 10 km × 10 km
 around the station; outside the box there is no data.
 
-Bake rules (production workspace is outside this repo; the bundle
-arrives here as a finished archive):
+Bake rules (production is `tools/bake.mjs`; see
+[tools/README.md](tools/README.md) for the recipe):
 
 - **Bake correspondence: Order = Z − 2** (koicha z14/15/16 →
   orders 12/13/14). This is a ground-quantity correspondence
