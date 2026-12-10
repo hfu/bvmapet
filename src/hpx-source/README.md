@@ -20,9 +20,14 @@ data product, no tile server.
    midpoint deviates from the straight interpolation by more than
    one cell quantum. The tolerance is fixed per order, so a
    converted cell is independent of the requesting tile.
-4. **Project + clip + encode** — lon/lat into the Mercator tile
-   frame, clip to the tile plus a 64-unit buffer, quantize, fix
-   ring winding, encode with `vt-pbf` (`encode.js`).
+4. **Project + clip + stitch + encode** — lon/lat into the
+   Mercator tile frame, clip to the tile plus a 64-unit buffer,
+   quantize, fix ring winding, stitch line fragments whose
+   continuation is unambiguous (shared endpoint, identical tags
+   and id, no third fragment at the point — otherwise thick
+   roads drawn fragment by fragment notch at every bend, since
+   line joins only apply within one geometry part), and encode
+   with `vt-pbf` (`encode.js`).
 
 Steps 2–3 run **once per cell** and are shared by all Mercator
 tiles the cell covers (promise-valued LRU cache in `index.js`).

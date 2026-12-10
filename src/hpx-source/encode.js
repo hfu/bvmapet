@@ -20,6 +20,17 @@
 // The clipping and winding code is the benchmark's, unchanged in
 // behaviour (adapter-bench verified its output vertex-for-vertex
 // against direct projection: 130,579 sampled vertices, distance 0).
+//
+// After clipping, line fragments are stitched where the continuation
+// is unambiguous: two fragments share an endpoint, carry identical
+// tags (and id), and no third fragment with those tags touches the
+// point. Source road centrelines arrive segmented at every node, and
+// a thick line drawn fragment by fragment gets a wedge-shaped notch
+// on the outside of each bend because line caps are butt by default
+// and line joins only apply within one geometry part. Stitching
+// turns those joints into internal vertices, where the style's
+// round join applies. Intersections (endpoint degree other than
+// two), closed lines, and cycles of fragments are left alone.
 import vtpbf from "vt-pbf";
 import { EXTENT } from "./convert.js";
 
@@ -154,6 +165,160 @@ function quantizePart(pts) {
 	return out;
 }
 
+// Tag objects are shared by every tile a converted cell feeds, so
+// cache their canonical form; distinct tag sets get small integer
+// ids so endpoint-map keys stay short. The id table is cleared if
+// it ever grows past a bound (ids are only compared within one
+// stitchLineFeatures call).
+const tagsCanonicalCache = new WeakMap();
+const signatureIds = new Map();
+function lineFeatureSignatureId(f) {
+	const tags = f.tags ?? {};
+	let canonical = tagsCanonicalCache.get(tags);
+	if (canonical === undefined) {
+		canonical = JSON.stringify(
+			Object.entries(tags).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+		);
+		tagsCanonicalCache.set(tags, canonical);
+	}
+	const key = `${Object.hasOwn(f, "id") ? f.id : ""}\0${canonical}`;
+	let id = signatureIds.get(key);
+	if (id === undefined) signatureIds.set(key, (id = signatureIds.size));
+	return id;
+}
+
+const samePoint = (a, b) => a[0] === b[0] && a[1] === b[1];
+
+// Join line parts at shared endpoints where the continuation is
+// unique and the tags (hence every attribute a style filter or
+// paint expression can read) and id are identical. This is a
+// rendering-continuity repair, not a semantic merge: geometry is
+// preserved vertex for vertex apart from the duplicated joint
+// point, and anything ambiguous — intersections, closed lines,
+// fragment cycles, differing attributes — is left as it arrived.
+export function stitchLineFeatures(features) {
+	if (signatureIds.size > 8192) signatureIds.clear();
+	const nodes = [];
+	features.forEach((feature, fi) => {
+		if (feature.type !== 2) return;
+		feature.geometry.forEach((geom, pi) => {
+			nodes.push({
+				fi,
+				pi,
+				feature,
+				geom,
+				signature: lineFeatureSignatureId(feature),
+				eligible:
+					geom.length >= 2 && !samePoint(geom[0], geom[geom.length - 1]),
+				adj: [],
+				used: false,
+			});
+		});
+	});
+	if (nodes.length < 2) return features;
+
+	const endpoints = new Map();
+	nodes.forEach((node, ni) => {
+		if (!node.eligible) return;
+		for (const side of [0, 1]) {
+			const pt = side === 0 ? node.geom[0] : node.geom[node.geom.length - 1];
+			const key = `${node.signature}\0${pt[0]},${pt[1]}`;
+			let list = endpoints.get(key);
+			if (!list) endpoints.set(key, (list = []));
+			list.push({ ni, side });
+		}
+	});
+	for (const list of endpoints.values()) {
+		if (list.length !== 2 || list[0].ni === list[1].ni) continue;
+		const [a, b] = list;
+		nodes[a.ni].adj.push({ to: b.ni, mySide: a.side, theirSide: b.side });
+		nodes[b.ni].adj.push({ to: a.ni, mySide: b.side, theirSide: a.side });
+	}
+
+	// Resulting parts, each tagged with the earliest original
+	// (feature, part) index it came from so output order is stable.
+	const parts = [];
+	for (const node of nodes) {
+		if (node.used) continue;
+		const component = [];
+		const stack = [node];
+		node.used = true;
+		while (stack.length) {
+			const cur = stack.pop();
+			component.push(cur);
+			for (const edge of cur.adj) {
+				const next = nodes[edge.to];
+				if (!next.used) {
+					next.used = true;
+					stack.push(next);
+				}
+			}
+		}
+		const ends = component.filter((n) => n.adj.length < 2);
+		if (component.length === 1 || ends.length !== 2) {
+			// Singleton, closed line, or a cycle of fragments:
+			// leave every part exactly as it arrived.
+			for (const n of component)
+				parts.push({ fi: n.fi, pi: n.pi, feature: n.feature, geom: n.geom, joined: false });
+			continue;
+		}
+		// Walk the path from its earliest end, orienting each part
+		// so the shared endpoint is the joint.
+		let cur = ends.reduce((a, b) =>
+			a.fi < b.fi || (a.fi === b.fi && a.pi <= b.pi) ? a : b,
+		);
+		let prev = null;
+		let entrySide = null; // side of `cur` touching `prev`
+		const merged = [];
+		while (cur) {
+			let geom = cur.geom;
+			if (prev === null) {
+				// Start part: put its connected end last.
+				if (cur.adj[0].mySide === 0) geom = [...geom].reverse();
+			} else if (entrySide === 1) {
+				geom = [...geom].reverse();
+			}
+			merged.push(...(merged.length ? geom.slice(1) : geom));
+			const edge = cur.adj.find((e) => nodes[e.to] !== prev);
+			prev = cur;
+			cur = edge ? nodes[edge.to] : null;
+			entrySide = edge ? edge.theirSide : null;
+		}
+		parts.push({
+			fi: Math.min(...component.map((n) => n.fi)),
+			pi: Math.min(...component.map((n) => n.pi)),
+			feature: component[0].feature,
+			geom: merged,
+			joined: true,
+		});
+	}
+
+	// Reassemble features in original order. Unjoined parts of one
+	// original multi-part feature stay grouped in that feature;
+	// each stitched path becomes a feature of its own.
+	const entries = [];
+	features.forEach((feature, fi) => {
+		if (feature.type !== 2) entries.push({ fi, pi: 0, feature });
+	});
+	const singletonByFeature = new Map();
+	for (const part of parts) {
+		if (!part.joined && singletonByFeature.has(part.fi)) {
+			singletonByFeature.get(part.fi).feature.geometry.push(part.geom);
+			continue;
+		}
+		const feature = {
+			type: 2,
+			geometry: [part.geom],
+			tags: part.feature.tags ?? {},
+			...(Object.hasOwn(part.feature, "id") ? { id: part.feature.id } : {}),
+		};
+		if (!part.joined) singletonByFeature.set(part.fi, { feature });
+		entries.push({ fi: part.fi, pi: part.pi, feature });
+	}
+	entries.sort((a, b) => a.fi - b.fi || a.pi - b.pi);
+	return entries.map((e) => e.feature);
+}
+
 // convertedList: array of convertCell results (one per covering
 // cell). Returns { layerName: [vt-pbf-ready features] }.
 export function projectClip(convertedList, z, x, y) {
@@ -235,7 +400,10 @@ export function projectClip(convertedList, z, x, y) {
 			}
 		}
 	}
-	for (const k of Object.keys(layers)) if (!layers[k].length) delete layers[k];
+	for (const k of Object.keys(layers)) {
+		layers[k] = stitchLineFeatures(layers[k]);
+		if (!layers[k].length) delete layers[k];
+	}
 	return layers;
 }
 
