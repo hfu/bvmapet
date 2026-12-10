@@ -113,3 +113,7 @@ baked building vertices back to the stitched source geometry).
 - `verify.mjs` — bundle verification (above).
 - `split-bundle.mjs` — base64 split + service-worker update
   for delivery.
+- `repack-metadata.mjs` — rewrite an archive's metadata JSON
+  (attribution / description / name) without touching tile
+  data, e.g. to align the embedded attribution with a delivery
+  manifest. Refuses metadata containing local file paths.

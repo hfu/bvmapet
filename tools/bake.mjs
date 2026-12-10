@@ -46,7 +46,7 @@ const CACHE = args.cache ?? `${OUT}/cache`;
 const SOURCE_TPL = args.source ?? "https://stars.optgeo.org/bvmap-koicha/{z}/{x}/{y}";
 const NAME = args.name ?? "bvmapet — bvmap-koicha in EqualTiles";
 const DESCRIPTION = args.description ?? "bvmap-koicha (dwg7; processed from GSI optimal_bvmap) baked into HEALPix face coordinates at Order = Z - 2. Features split at source tile boundaries are stitched before cell assignment, so seams remain only at cell boundaries. Coordinates inside tiles are HEALPix face coordinates, y up. Not Web Mercator.";
-const ATTRIBUTION = args.attribution ?? "国土地理院 最適化ベクトルタイルを加工した bvmap-koicha（dwg7）を HEALPix セルへ焼き直した試作物";
+const ATTRIBUTION = args.attribution ?? "国土地理院最適化ベクトルタイルを加工した bvmap-koicha（dwg7）";
 const SOURCE_DESC = args["source-desc"] ?? `bvmap-koicha (dwg7, processed from GSI optimal_bvmap), orders ${ORDERS.join("/")} at Order = Z - 2, source-tile-boundary fragments stitched before cell assignment, bbox ${BBOX.join(",")}`;
 mkdirSync(CACHE, { recursive: true });
 mkdirSync(OUT, { recursive: true });
