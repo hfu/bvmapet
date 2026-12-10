@@ -56,6 +56,14 @@ analogy, and measured cell counts:
 The site root <https://hfu.github.io/bvmapet/> is a minimal entry
 page linking to both editions.
 
+## Evaluation
+
+[evaluation.md](evaluation.md) (Japanese) assesses the prototype
+with measured numbers: the latitude tax (sec²φ) and where the gain
+does and does not appear, positional quality and seam handling,
+reader cost, the concentration concept, the Syowa Station case
+(69°S), and the remaining limits.
+
 ## How the bundle travels
 
 `docs/bundle/` holds the bundle catalog (`index.json`) and the face
