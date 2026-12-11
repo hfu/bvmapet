@@ -74,12 +74,24 @@ Bake rules (production is `tools/bake.mjs`; see
   endpoint joining for lines), so seams remain only at HEALPix
   cell boundaries. Do not bake unstitched fragments: the cracks
   show, especially in fill-extrusion.
-- Every baked tile must stay **under 512 KB** raw; all target
-  cells must be present (no empty cells). Verify with an
-  independent PMTiles read, the ortho reader (index / tile /
+- Every baked tile must stay **under 512 KB** raw. Coverage is
+  a union of boxes (`--bboxes`); **empty cells are not baked**
+  (2026-12-11 decision, for the island/coastal hokkaido
+  bundle): the rule is that every land/coast cell in the
+  coverage is present, and the display side renders absent
+  cells as sea (style water colour must match the background
+  in both editions, with no seam against land water polygons).
+  Coverage boxes are recorded in the bundle `index.json` and
+  the manifest, since the archive alone cannot distinguish
+  in-coverage sea from out-of-coverage. (The Syowa bundle is
+  the exception: it writes empty tiles.) Source fetching is
+  pruned: tiles intersecting target cells plus a one-tile
+  ring, minus descendants of empty ancestor tiles. Verify
+  with an independent PMTiles read (`tools/verify.mjs
+  --bboxes … --allow-empty`), the ortho reader (index / tile /
   nearest overzoom), vertex-on-source-geometry sampling, and
-  seam-edge accounting (remaining seam edges = fetch-range edge
-  + rounding mismatches only).
+  seam-edge accounting (remaining seam edges = fetch-range
+  edge + rounding mismatches only).
 
 ## Delivery: stars (depot.optgeo.org) since 2026-12-11
 

@@ -22,9 +22,11 @@ node tools/bake.mjs \
   --out /tmp/bvmapet-bundle \
   --cache /tmp/bvmapet-cache
 
-# 2. Verify: independent PMTiles read, every target cell
-#    present and decodable, tile-size limit, layer inventory,
-#    seam accounting and vertex error from stats.json.
+# 2. Verify: independent PMTiles read, target cells present
+#    and decodable, tile-size limit, layer inventory, seam
+#    accounting and vertex error from stats.json. For
+#    island/coastal bundles add --bboxes ... --allow-empty
+#    (sea cells are not baked).
 node tools/verify.mjs --dir /tmp/bvmapet-bundle \
   --bbox 141.28925,43.02363,141.41235,43.11357
 
@@ -39,7 +41,10 @@ node tools/verify.mjs --dir /tmp/bvmapet-bundle \
 npm run build
 ```
 
-Inputs are parameters: `--bbox` (west,south,east,north),
+Inputs are parameters: `--bbox` (west,south,east,north) or
+`--bboxes w,s,e,n;w,s,e,n;...` (union of boxes, for
+island/coastal coverage), `--concurrency` (source fetch
+parallelism, default 6 — keep it modest against stars),
 `--orders`, `--source` (URL template with `{z}/{x}/{y}`,
 default bvmap-koicha on stars.optgeo.org), `--cache` (source
 tile cache; delete to refetch), and `--name` / `--description`
@@ -52,12 +57,20 @@ inside, face coordinates (y up), extent 4096, plus `index.json`
 ## How the bake works
 
 1. **Cells.** Target cells are the HEALPix cells intersecting
-   the bbox at each order (`cellsInBbox` in `cellassign.mjs`,
-   generated from the in-repo HEALPix math — no precomputed
-   cell list).
-2. **Fetch.** Source tiles covering the cell-union bbox plus a
-   one-tile margin, at zoom order + 2. The source extent is
-   measured per job (koicha: 8192 at z13–z15, 4096 at z16).
+   the box union at each order (`cellsInBbox` in
+   `cellassign.mjs`, generated from the in-repo HEALPix math —
+   no precomputed cell list). Cells with no features are not
+   written (no empty tiles); the display side renders absent
+   cells as sea, and the coverage boxes are recorded in
+   `index.json`. (bake-geojson.mjs is the exception: it writes
+   empty tiles.)
+2. **Fetch.** Source tiles intersecting a target cell plus a
+   one-tile ring (stitching partners), at zoom order + 2,
+   pruned where an ancestor tile down to the coarsest job zoom
+   is empty — sea areas cost a coarse fetch, not one fetch per
+   fine tile. Empty responses (204/404) are cached as markers.
+   The source extent is measured per job (koicha: 8192 at
+   z13–z15, 4096 at z16).
 3. **Core clip + stitch.** Each source tile carries features
    clipped to a buffer box around its core, so a
    boundary-crossing feature appears as overlapping copies in

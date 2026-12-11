@@ -2,14 +2,21 @@
 // archives, as produced by tools/bake.mjs):
 //
 //   node tools/verify.mjs --dir <bundle-dir> [--bbox w,s,e,n]
+//     [--bboxes w,s,e,n;...] [--allow-empty]
+//
+// With --allow-empty, target cells may be absent (sea cells are
+// not baked; the display side renders them as sea). The check
+// then reports the empty count and still enforces the size cap
+// and decodability of every present tile.
 //
 // Checks, with an independent PMTiles reader (the `pmtiles`
 // package) and this repository's own MVT decoder:
 //   - index.json shape: orders, extent, healpix scheme, faces
 //   - each archive's header (tile type, zoom range, tile count)
 //     and metadata (healpix scheme / face / tileY)
-//   - every target cell (from --bbox, when given) is present,
-//     decodes, and stays under the 512 KB raw-tile limit
+//   - every target cell (from --bbox/--bboxes, when given) is
+//     present (or absent only with --allow-empty), decodes, and
+//     stays under the 512 KB raw-tile limit
 //   - layer inventory per order
 //   - bake stats (stats.json in the bundle dir, when present):
 //     empty cells, oversize tiles, seam-edge accounting, and
@@ -22,14 +29,19 @@ import { cellOf } from "../src/hpx-source/healpix.js";
 import { cellsInBbox } from "./cellassign.mjs";
 
 const args = {};
-for (let i = 2; i < process.argv.length; i += 2)
-	args[process.argv[i].replace(/^--/, "")] = process.argv[i + 1];
+for (let i = 2; i < process.argv.length; i++) {
+	if (process.argv[i] === "--allow-empty") { args["allow-empty"] = true; continue; }
+	args[process.argv[i].replace(/^--/, "")] = process.argv[++i];
+}
 if (!args.dir) {
-	console.error("usage: node tools/verify.mjs --dir <bundle-dir> [--bbox w,s,e,n]");
+	console.error("usage: node tools/verify.mjs --dir <bundle-dir> [--bbox w,s,e,n] [--bboxes w,s,e,n;...] [--allow-empty]");
 	process.exit(1);
 }
 const DIR = args.dir.replace(/\/$/, "");
-const BBOX = args.bbox ? args.bbox.split(",").map(Number) : null;
+const BBOXES = (args.bboxes ?? args.bbox)
+	? (args.bboxes ?? args.bbox).split(";").map((b) => b.split(",").map(Number))
+	: null;
+const ALLOW_EMPTY = !!args["allow-empty"];
 
 let failures = 0;
 const ok = (name, pass, detail) => {
@@ -89,9 +101,12 @@ for (const faceInfo of index.faces) {
 		JSON.stringify(meta?.healpix),
 	);
 
-	if (BBOX) {
+	if (BBOXES) {
 		for (let order = index.minOrder; order <= index.maxOrder; order++) {
-			const cells = cellsInBbox(BBOX, order).filter(
+			const cellSet = new Set();
+			for (const box of BBOXES)
+				for (const npix of cellsInBbox(box, order)) cellSet.add(npix);
+			const cells = [...cellSet].filter(
 				(npix) => cellOf(order, npix).face === faceInfo.face,
 			);
 			let present = 0;
@@ -113,8 +128,9 @@ for (const faceInfo of index.faces) {
 			layersByOrder[order] = [...layers].sort();
 			ok(
 				`face${faceInfo.face}-order${order}-cells`,
-				present === cells.length && maxRaw < 524288,
-				`${present}/${cells.length} cells present, max raw tile ${maxRaw} B, ${features} features, layers ${layersByOrder[order].join(",")}`,
+				(ALLOW_EMPTY ? present <= cells.length : present === cells.length) &&
+					maxRaw < 524288,
+				`${present}/${cells.length} cells present (${cells.length - present} empty${ALLOW_EMPTY ? ", allowed" : ""}), max raw tile ${maxRaw} B, ${features} features, layers ${layersByOrder[order].join(",")}`,
 			);
 		}
 	}

@@ -5,11 +5,19 @@
 //     --out <dir> [--source <url-template>] [--cache <dir>] \
 //     [--name <s>] [--description <s>] [--attribution <s>] \
 //     [--source-desc <s>]
+//   --bboxes w,s,e,n;w,s,e,n;...  (union of boxes, instead of --bbox)
+//   [--concurrency <n>]  (source fetch parallelism, default 6)
 //
 // The source zoom for an order is order + 2 (the bake
 // correspondence Order = Z - 2: equal quantization step /
 // simplification tolerance on the ground). Source tiles are
-// fetched for the cell-union bbox plus a one-tile margin.
+// fetched only where they intersect a target cell (plus a
+// one-tile ring for stitching partners), and pruned where an
+// ancestor tile (down to the coarsest job zoom) is empty, so
+// sea areas do not cost a fetch per tile. Empty responses
+// (204/404) are cached as markers. Cells with no features are
+// not written (no empty tiles); coverage is the box union,
+// recorded in index.json / stats.json.
 //
 // Stitching (the heart of this tool): each source tile carries
 // every feature intersecting a buffer box around its core,
@@ -34,11 +42,17 @@ import { lonLatToNest, cellOf, hpxBoundary, hpxTilePointLonLat } from "../src/hp
 
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, "")] = process.argv[i + 1];
-if (!args.bbox || !args.orders || !args.out) {
-  console.error("usage: node tools/bake.mjs --bbox w,s,e,n --orders 11,12,13,14 --out <dir> [--source <tpl>] [--cache <dir>]");
+if ((!args.bbox && !args.bboxes) || !args.orders || !args.out) {
+  console.error("usage: node tools/bake.mjs (--bbox w,s,e,n | --bboxes w,s,e,n;...) --orders 11,12,13,14 --out <dir> [--source <tpl>] [--cache <dir>]");
   process.exit(1);
 }
-const BBOX = args.bbox.split(",").map(Number);
+const BBOXES = (args.bboxes ?? args.bbox).split(";").map(b => b.split(",").map(Number));
+const BBOX = [
+  Math.min(...BBOXES.map(b => b[0])), Math.min(...BBOXES.map(b => b[1])),
+  Math.max(...BBOXES.map(b => b[2])), Math.max(...BBOXES.map(b => b[3])),
+];
+const inAnyBox = (lon, lat) => BBOXES.some(([w, s, e, n]) => lon >= w && lon <= e && lat >= s && lat <= n);
+const CONCURRENCY = Number(args.concurrency ?? 6);
 const ORDERS = args.orders.split(",").map(Number);
 const MIN_ORDER = Math.min(...ORDERS), MAX_ORDER = Math.max(...ORDERS);
 const OUT = args.out;
@@ -47,7 +61,7 @@ const SOURCE_TPL = args.source ?? "https://stars.optgeo.org/bvmap-koicha/{z}/{x}
 const NAME = args.name ?? "bvmapet — bvmap-koicha in EqualTiles";
 const DESCRIPTION = args.description ?? "bvmap-koicha (dwg7; processed from GSI optimal_bvmap) baked into HEALPix face coordinates at Order = Z - 2. Features split at source tile boundaries are stitched before cell assignment, so seams remain only at cell boundaries. Coordinates inside tiles are HEALPix face coordinates, y up. Not Web Mercator.";
 const ATTRIBUTION = args.attribution ?? "国土地理院最適化ベクトルタイルを加工した bvmap-koicha（dwg7）";
-const SOURCE_DESC = args["source-desc"] ?? `bvmap-koicha (dwg7, processed from GSI optimal_bvmap), orders ${ORDERS.join("/")} at Order = Z - 2, source-tile-boundary fragments stitched before cell assignment, bbox ${BBOX.join(",")}`;
+const SOURCE_DESC = args["source-desc"] ?? `bvmap-koicha (dwg7, processed from GSI optimal_bvmap), orders ${ORDERS.join("/")} at Order = Z - 2, source-tile-boundary fragments stitched before cell assignment, coverage boxes ${BBOXES.map(b => b.join(",")).join(";")}`;
 mkdirSync(CACHE, { recursive: true });
 mkdirSync(OUT, { recursive: true });
 
@@ -57,13 +71,9 @@ const JOBS = ORDERS.map(order => ({ order, z: order + 2 }));
 const GT = { POINT: 0, LINESTRING: 1, POLYGON: 2, MULTIPOINT: 3, MULTILINESTRING: 4, MULTIPOLYGON: 5 };
 
 function loadCells(order) {
-  const list = cellsInBbox(BBOX, order);
-  const cells = new Set(list);
-  let w = 1e9, s = 1e9, e = -1e9, n = -1e9;
-  for (const npix of list) for (const [lon, lat] of hpxBoundary(order, npix, 4)) {
-    w = Math.min(w, lon); e = Math.max(e, lon); s = Math.min(s, lat); n = Math.max(n, lat);
-  }
-  return { cells, bbox: [w, s, e, n] };
+  const cells = new Set();
+  for (const box of BBOXES) for (const npix of cellsInBbox(box, order)) cells.add(npix);
+  return { cells };
 }
 const lonToTileX = (lon, z) => Math.floor((lon + 180) / 360 * 2 ** z);
 const latToTileY = (lat, z) => {
@@ -71,17 +81,36 @@ const latToTileY = (lat, z) => {
   return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z);
 };
 
+const fetchStats = { network: 0, cacheHits: 0, empty: 0, bytes: 0 };
 async function fetchTile(z, x, y) {
   const path = `${CACHE}/${z}-${x}-${y}.mlt`;
-  if (existsSync(path)) return readFileSync(path);
+  const emptyPath = `${CACHE}/${z}-${x}-${y}.empty`;
+  if (existsSync(emptyPath)) { fetchStats.cacheHits++; return null; }
+  if (existsSync(path)) {
+    const buf = readFileSync(path);
+    if (buf.length) { fetchStats.cacheHits++; return buf; }
+    writeFileSync(emptyPath, ""); // legacy zero-byte cache entry
+    return null;
+  }
   const url = SOURCE_TPL.replace("{z}", z).replace("{x}", x).replace("{y}", y);
   let lastErr;
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
       const res = await fetch(url, { headers: { "User-Agent": "bvmapet-bake (hfu; EqualTiles trial)" } });
-      if (res.status === 404) return null;
+      fetchStats.network++;
+      if (res.status === 404 || res.status === 204) {
+        writeFileSync(emptyPath, "");
+        fetchStats.empty++;
+        return null;
+      }
       if (!res.ok) throw new Error(`${url} -> ${res.status}`);
       const buf = Buffer.from(await res.arrayBuffer());
+      if (!buf.length) {
+        writeFileSync(emptyPath, "");
+        fetchStats.empty++;
+        return null;
+      }
+      fetchStats.bytes += buf.length;
       writeFileSync(path, buf);
       return buf;
     } catch (err) {
@@ -90,6 +119,20 @@ async function fetchTile(z, x, y) {
     }
   }
   throw lastErr;
+}
+async function fetchMany(list) {
+  // list: [[z, x, y], ...]; returns Map "z/x/y" -> Buffer (non-empty only)
+  const out = new Map();
+  let i = 0;
+  async function worker() {
+    while (i < list.length) {
+      const [z, x, y] = list[i++];
+      const buf = await fetchTile(z, x, y);
+      if (buf) out.set(`${z}/${x}/${y}`, buf);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, list.length || 1) }, worker));
+  return out;
 }
 
 function cleanProps(props) {
@@ -594,7 +637,6 @@ function stitchLines(partsIn, stats) {
 const stats = { jobs: {}, layersUnion: [], notes: [] };
 const tilesByFace = new Map();
 const fieldTypes = {};
-const BOX = { lon_min: BBOX[0], lat_min: BBOX[1], lon_max: BBOX[2], lat_max: BBOX[3] };
 
 function prepRing(ring) {
   let r = dedupePts(ring);
@@ -607,27 +649,46 @@ function centroidOfLLGeom(geom) {
   return cnt ? [sx / cnt, sy / cnt] : null;
 }
 
+const MIN_Z = Math.min(...JOBS.map(j => j.z));
 for (const job of JOBS) {
-  const { cells, bbox } = loadCells(job.order);
-  const [w, s, e, n] = bbox;
-  const ix0 = lonToTileX(w, job.z), ix1 = lonToTileX(e, job.z);
-  const iy0 = latToTileY(n, job.z), iy1 = latToTileY(s, job.z);
-  const x0 = ix0 - 1, x1 = ix1 + 1, y0 = iy0 - 1, y1 = iy1 + 1; // 1 タイルの余白（接合相手のため）
-  console.log(`order ${job.order} (z${job.z}): cells=${cells.size} tiles x:${x0}..${x1} y:${y0}..${y1} (phase1 range x:${ix0}..${ix1} y:${iy0}..${iy1})`);
-
-  const tileList = [];
-  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) tileList.push([x, y]);
-  const fetched = new Map();
-  let idx = 0;
-  async function worker() {
-    while (idx < tileList.length) {
-      const [x, y] = tileList[idx++];
-      const buf = await fetchTile(job.z, x, y);
-      if (buf) fetched.set(`${x}/${y}`, buf);
+  const jobT0 = Date.now();
+  const fetchBefore = { ...fetchStats };
+  const { cells } = loadCells(job.order);
+  // 対象セルと交わるソースタイル＋1タイルの輪（接合相手のため）
+  const cand = new Set();
+  for (const npix of cells) {
+    let w = 1e9, s = 1e9, e = -1e9, n = -1e9;
+    for (const [lon, lat] of hpxBoundary(job.order, npix, 4)) {
+      w = Math.min(w, lon); e = Math.max(e, lon); s = Math.min(s, lat); n = Math.max(n, lat);
     }
+    for (let x = lonToTileX(w, job.z) - 1; x <= lonToTileX(e, job.z) + 1; x++)
+      for (let y = latToTileY(n, job.z) - 1; y <= latToTileY(s, job.z) + 1; y++)
+        cand.add(`${x}/${y}`);
   }
-  await Promise.all(Array.from({ length: 10 }, worker));
-  console.log(`  fetched ${fetched.size}/${tileList.length} tiles`);
+  // 刈り込み：祖先タイル（最粗ジョブの z まで）が空なら子孫は引かない。
+  // 海域は粗い段で空になるため、細かい段の空応答を大量に引かずに済む。
+  // 前提：粗い段に何もない場所に細かい段だけの地物はない（海岸線・水面は
+  // 粗い段にも現れる）。礼文島試験で刈り込み有無の一致を確認する。
+  let tileList = [...cand].map(k => k.split("/").map(Number));
+  let pruned = 0;
+  for (let az = MIN_Z; az < job.z && tileList.length; az++) {
+    const anc = new Map();
+    for (const [x, y] of tileList) {
+      const ax = x >> (job.z - az), ay = y >> (job.z - az);
+      anc.set(`${ax}/${ay}`, [az, ax, ay]);
+    }
+    const ancFetched = await fetchMany([...anc.values()]);
+    const before = tileList.length;
+    tileList = tileList.filter(([x, y]) => ancFetched.has(`${az}/${x >> (job.z - az)}/${y >> (job.z - az)}`));
+    pruned += before - tileList.length;
+  }
+  console.log(`order ${job.order} (z${job.z}): cells=${cells.size} candidate tiles=${cand.size} pruned=${pruned} fetch=${tileList.length}`);
+  const fetchedRaw = await fetchMany(tileList.map(([x, y]) => [job.z, x, y]));
+  const fetched = new Map([...fetchedRaw].map(([k, v]) => [k.slice(k.indexOf("/") + 1), v]));
+  const fetchMs = Date.now() - jobT0;
+  console.log(`  fetched ${fetched.size}/${tileList.length} tiles (network ${fetchStats.network - fetchBefore.network}, cache ${fetchStats.cacheHits - fetchBefore.cacheHits}, empty ${fetchStats.empty - fetchBefore.empty}, ${(fetchStats.bytes - fetchBefore.bytes) / 1e6} MB, ${fetchMs} ms)`);
+  const xs = tileList.map(t => t[0]), ys = tileList.map(t => t[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
 
   // ソース extent の実測（ジョブ内で一様なはず）
   {
@@ -805,7 +866,7 @@ for (const job of JOBS) {
       if (job.order === MAX_ORDER && layer === "BldA" && f.geom.type === "polygon") {
         bldSeen++;
         const c = centroidOfLLGeom(f.geom);
-        if (c && c[0] >= BOX.lon_min && c[0] <= BOX.lon_max && c[1] >= BOX.lat_min && c[1] <= BOX.lat_max) {
+        if (c && inAnyBox(c[0], c[1])) {
           const npix = lonLatToNest(c[0], c[1], MAX_ORDER);
           if (cells.has(npix)) bldCentroidCounts[npix] = (bldCentroidCounts[npix] ?? 0) + 1;
         }
@@ -851,6 +912,14 @@ for (const job of JOBS) {
   const rawArr = sizes.map(v => v.raw), gzArr = sizes.map(v => v.gzip);
   stats.jobs[job.order] = {
     sourceZoom: job.z, sourceExtent: SRC_EXTENT, localCoordRange: [localMin, localMax],
+    fetch: {
+      candidateTiles: cand.size, prunedTiles: pruned, requestedTiles: tileList.length,
+      nonEmptyTiles: fetched.size, network: fetchStats.network - fetchBefore.network,
+      cacheHits: fetchStats.cacheHits - fetchBefore.cacheHits,
+      emptyResponses: fetchStats.empty - fetchBefore.empty,
+      networkBytes: fetchStats.bytes - fetchBefore.bytes, ms: fetchMs,
+    },
+    jobMs: Date.now() - jobT0,
     targetCells: cells.size, bakedTiles: jobTiles,
     emptyCells: cells.size - jobTiles, sourceFeatures: srcFeatures, cutErrors,
     decodedCopies, decodeErrors, coreFragments: kept.length, bufferOnlyCopies,
@@ -869,7 +938,7 @@ for (const job of JOBS) {
       for (const ring of fr.ringsLL) for (const p of ring) { sx += p[0]; sy += p[1]; cnt++; }
       if (!cnt) continue;
       const cx = sx / cnt, cy = sy / cnt;
-      if (cx < BOX.lon_min || cx > BOX.lon_max || cy < BOX.lat_min || cy > BOX.lat_max) continue;
+      if (!inAnyBox(cx, cy)) continue;
       const npix = lonLatToNest(cx, cy, MAX_ORDER);
       if (!cells.has(npix)) continue;
       fragCounts[npix] = (fragCounts[npix] ?? 0) + 1;
@@ -921,6 +990,8 @@ for (const [face, tiles] of [...tilesByFace.entries()].sort((a, b) => a[0] - b[0
 const index = {
   made: new Date().toISOString(),
   source: SOURCE_DESC,
+  boxes: BBOXES,
+  emptyCellsWritten: false,
   layers: stats.layersUnion,
   minOrder: MIN_ORDER,
   maxOrder: MAX_ORDER,
