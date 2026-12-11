@@ -70,9 +70,17 @@ this data (max midpoint deviation 0.0038 m vs ~0.097 m tolerance).
   the same s (evaluate at Z + s), so style expectation and
   data content level move in lockstep and layer-availability
   gaps cannot open; the libre edition does this in
-  `../libre/shift-style.js`. See the repository's
+  `../libre/shift-style.js`. The shift the handler holds is
+  the effective shift: s is tuned at a reference latitude
+  (Sapporo, 43.0686°), and a host that wants the felt
+  concentration constant across latitudes adds
+  `latitudeCorrection(φ) = log2(cos φ0 / cos φ)` for
+  map-centre latitude φ to the reader's s — about +1.03 at
+  Syowa Station (69°S), −0.45 at the equator — and shifts
+  its style by the same sum. See the repository's
   `concentration.md` for the definition, the headroom
-  arithmetic, and measured cell counts. (Legacy: a
+  arithmetic, the latitude correction, and measured cell
+  counts. (Legacy: a
   `concentration` option / `setConcentration()` taking a
   target cell-count ratio still works and lands on a whole
   order shift via `concentrationShift()`.)

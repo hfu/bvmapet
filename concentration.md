@@ -86,6 +86,48 @@ it can never lead it. Verified for RdEdg over the full
 s × Z grid: no integer-zoom gap, fractional-zoom late
 appearance at most 0.49 zoom, none at the three presets.
 
+### Latitude correction
+
+s is tuned at Sapporo (43.0686°N, the reference latitude φ0).
+But a screenful is not the same ground everywhere: a Mercator
+display magnifies the ground by sec φ, so at display zoom Z
+the ground across a screenful is proportional to cos φ,
+while a HEALPix cell's ground size is the same at every
+latitude. Uncorrected, the same s therefore feels thinner
+away from the equator — at Syowa Station (69°S) a screenful
+covers about half the ground width it covers at Sapporo
+(cos 69° / cos 43° ≈ 0.49), cells look about twice as wide
+on screen, and roughly a quarter as many are loaded.
+
+Concentration is defined by the screenful, so the shift
+actually applied carries a latitude correction:
+
+```
+Δ(φ)  = log2(cos φ0 / cos φ),   φ = map-centre latitude
+s_eff = s + Δ(φ)
+data:   order = round(Z − 2 + s_eff),   clamped to orders 11–14
+style:  zoom dependence evaluated at Z + s_eff
+```
+
+Δ is 0 at Sapporo by construction, about **+1.03 at Syowa
+Station** (standard s = −1 there reads one order finer,
+s_eff ≈ 0) and about **−0.45 at the equator**. Both sides
+take s_eff, never s alone, so the simultaneous shift — and
+the headroom argument above — is untouched; the correction
+only re-anchors what "standard" means as the map moves. The
+slider and `?concentration=` still speak in the reader's s;
+the card shows the correction and s_eff where Δ amounts to
+anything. Panning recomputes Δ continuously but applies it
+sparingly: tiles reload only when round(s_eff) crosses a
+half-integer, and the style is rebuilt only once s_eff has
+drifted visibly (0.05) or the map comes to rest.
+
+This is the display-side counterpart of the latitude tax
+that motivates EqualTiles itself: the bundle's cost no
+longer inflates with latitude, and now neither does the
+reading of it. The ortho edition needs no correction — its
+engine chooses cells by their screen size directly.
+
 ## Measured
 
 Cells loaded for a 1440×900 viewport centred on Sapporo station,

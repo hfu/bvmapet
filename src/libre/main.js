@@ -34,19 +34,28 @@
 // loaded for a screenful, i.e. how strong the map is brewed —
 // is a real-valued shift s in [-2, 0], adjustable by the card's
 // slider and by ?concentration=; see ../../concentration.md.
-// The adapter serves order = round(Z - 2 + s), so the data
-// content level is koicha z = Z + s (rounded). The style is
-// shifted by the same s (./shift-style.js: zoom dependence
-// evaluated at Z + s), so what the style asks for always
+// The adapter serves order = round(Z - 2 + s_eff), so the data
+// content level is koicha z = Z + s_eff (rounded). The style is
+// shifted by the same s_eff (./shift-style.js: zoom dependence
+// evaluated at Z + s_eff), so what the style asks for always
 // matches the content level the data carries — the shift is
 // applied to both together, not absorbed by headroom in the
 // style. Default s = -1, the house strength （標準）.
+//
+// s is tuned at Sapporo's latitude. s_eff adds a latitude
+// correction, Δ(φ) = log2(cos φ0 / cos φ) for map-centre
+// latitude φ, so the felt concentration stays constant when
+// the map moves to Syowa Station (Δ ≈ +1.03) or the equator
+// (Δ ≈ -0.45): Mercator magnifies the ground by sec φ, HEALPix
+// cells do not grow. Data and style both take s_eff, never s
+// alone, so the lockstep above is preserved.
 
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
 	registerHpxProtocol,
 	concentrationShift,
+	latitudeCorrection,
 	DEFAULT_SHIFT,
 } from "../hpx-source/index.js";
 import { buildLibreStyle } from "./style.js";
@@ -92,7 +101,17 @@ function initialShift() {
 
 let shift = initialShift();
 
-// The adapter: order = round(Z - 2 + s), clamped to the
+// Latitude correction: the effective shift actually applied
+// to data and style is s_eff = s + Δ(φ), φ the map-centre
+// latitude (see the header comment). φ starts at the initial
+// area's centre and follows the map as it moves; the slider
+// and ?concentration= keep speaking in the reader's s.
+let centreLatitude = area.center[1];
+function effectiveShift() {
+	return shift + latitudeCorrection(centreLatitude);
+}
+
+// The adapter: order = round(Z - 2 + s_eff), clamped to the
 // region's order range, converted cells cached per cell
 // (see src/hpx-source/). The archives come from the catalog;
 // a region switch replaces them through setArchives().
@@ -100,12 +119,13 @@ const { url: tilesUrl, handler: hpxHandler } = registerHpxProtocol(maplibregl, {
 	archives: region.bundles.map((b) => ({ face: b.face, archive: b.url })),
 	minOrder: region.minOrder,
 	maxOrder: region.maxOrder,
-	shift,
+	shift: effectiveShift(),
 });
 
-// Base (unshifted, s = 0) styles. What the map shows is always
-// shiftStyle(base, shift); the base is kept so each slider move
-// transforms from the original, never cumulatively.
+// Base (unshifted, s_eff = 0) styles. What the map shows is
+// always shiftStyle(base, effectiveShift()); the base is kept
+// so each slider move transforms from the original, never
+// cumulatively.
 const baseStyles = {
 	bvmapet: buildLibreStyle(tilesUrl, regionAttribution()),
 	nightsky: null, // fetched on first use, then cached
@@ -128,7 +148,7 @@ let warnedUnsupportedZoom = false;
 function shiftedActiveStyle() {
 	const base = baseStyles[activeStyle];
 	if (!base) return null;
-	const { style, report } = shiftStyle(base, shift);
+	const { style, report } = shiftStyle(base, effectiveShift());
 	if (report.unsupportedZoom > 0 && !warnedUnsupportedZoom) {
 		warnedUnsupportedZoom = true;
 		console.warn(
@@ -215,12 +235,17 @@ if (new URLSearchParams(location.search).get("style") === "nightsky")
 // s is continuous. The style side follows it continuously
 // (one diffed setStyle per animation frame while dragging);
 // the data side is integer orders, so tiles only need
-// re-requesting when round(s) crosses a half-integer —
-// orderFor() can see nothing else.
+// re-requesting when round(s_eff) crosses a half-integer —
+// orderFor() can see nothing else. The same restraint applies
+// to latitude: panning recomputes s_eff, but tiles reload
+// only on a half-integer crossing and the style is rebuilt
+// only when s_eff has moved enough to see (below), so a pan
+// does not churn either side.
 
 const concSlider = document.getElementById("conc-slider");
 const concNote = document.getElementById("concnote");
-let lastRoundedShift = Math.round(shift);
+let lastRoundedShift = Math.round(effectiveShift());
+let appliedEffectiveShift = effectiveShift();
 let styleApplyQueued = false;
 
 function shiftLabel(s) {
@@ -234,7 +259,14 @@ function markConcentration() {
 	if (concSlider) concSlider.value = `${shift}`;
 	if (concNote) {
 		const label = shiftLabel(shift);
-		concNote.textContent = `濃度 s = ${shift.toFixed(2)}${label ? `（${label}）` : ""}`;
+		const correction = latitudeCorrection(centreLatitude);
+		// Show the correction only where it amounts to
+		// something (at Sapporo it is 0 by construction).
+		const corrected =
+			Math.abs(correction) >= 0.01
+				? ` · 緯度補正 ${correction >= 0 ? "+" : ""}${correction.toFixed(2)} → s_eff = ${effectiveShift().toFixed(2)}`
+				: "";
+		concNote.textContent = `濃度 s = ${shift.toFixed(2)}${label ? `（${label}）` : ""}${corrected}`;
 	}
 	const url = new URL(location.href);
 	if (shift === DEFAULT_SHIFT) url.searchParams.delete("concentration");
@@ -259,23 +291,57 @@ function queueStyleApply() {
 	});
 }
 
+// Push the current s_eff to both sides together: the adapter
+// (data order) and, through queueStyleApply, the style zoom
+// evaluation. Tiles reload only when round(s_eff) crosses a
+// half-integer, the only change orderFor() can see.
+function applyEffectiveShift() {
+	const eff = effectiveShift();
+	hpxHandler.setShift(eff);
+	if (Math.round(eff) !== lastRoundedShift) {
+		lastRoundedShift = Math.round(eff);
+		reloadActiveSource();
+	}
+	appliedEffectiveShift = eff;
+	queueStyleApply();
+	markConcentration();
+}
+
 function setShift(s) {
 	s = clampShift(Math.round(s * 100) / 100);
 	if (s === shift) return;
 	shift = s;
-	hpxHandler.setShift(shift);
-	if (Math.round(shift) !== lastRoundedShift) {
-		lastRoundedShift = Math.round(shift);
-		reloadActiveSource();
-	}
-	queueStyleApply();
-	markConcentration();
+	applyEffectiveShift();
 }
 
 concSlider?.addEventListener("input", () => {
 	setShift(Number(concSlider.value));
 });
 markConcentration();
+
+// Latitude follows the map. During a pan the correction is
+// recomputed continuously but applied sparingly: immediately
+// when round(s_eff) crosses a half-integer (the data side
+// steps there), otherwise once s_eff has drifted 0.05 from
+// what the style was built with, and finally on moveend so
+// the resting state is exact. A pan across a region (Sapporo
+// to Syowa is a flyTo) therefore reloads tiles at most a
+// couple of times, not per frame.
+map.on("move", () => {
+	centreLatitude = map.getCenter().lat;
+	const eff = effectiveShift();
+	if (
+		Math.round(eff) !== lastRoundedShift ||
+		Math.abs(eff - appliedEffectiveShift) >= 0.05
+	)
+		applyEffectiveShift();
+});
+map.on("moveend", () => {
+	centreLatitude = map.getCenter().lat;
+	if (Math.abs(effectiveShift() - appliedEffectiveShift) >= 0.005)
+		applyEffectiveShift();
+	else markConcentration();
+});
 
 // --- Region switching (card buttons + ?region= / ?area=) ---
 //
@@ -293,6 +359,14 @@ const regionSwitcher = buildRegionSwitcher(
 			const sameRegion = nextRegion.id === region.id;
 			region = nextRegion;
 			area = nextArea;
+			// The destination's latitude sets the correction
+			// from the start (the flyTo's move events then
+			// track the camera the rest of the way).
+			centreLatitude = area.center[1];
+			hpxHandler.setShift(effectiveShift());
+			lastRoundedShift = Math.round(effectiveShift());
+			appliedEffectiveShift = effectiveShift();
+			markConcentration();
 			if (!sameRegion) {
 				hpxHandler.setArchives(
 					region.bundles.map((b) => ({ face: b.face, archive: b.url })),

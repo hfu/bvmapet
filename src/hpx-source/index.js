@@ -28,7 +28,11 @@
 //   expectation and data content level in lockstep (the libre
 //   edition does; see ../../../concentration.md). The default
 //   shift is -1 — the house strength; the reader adjusts it
-//   like asking for the tea weaker or stronger.
+//   like asking for the tea weaker or stronger. The shift the
+//   handler holds is the *effective* shift: a host that wants
+//   the felt concentration to stay constant across latitudes
+//   adds latitudeCorrection() (below) to the reader's s before
+//   handing it over, and shifts its style by the same sum.
 // - Cell cache: fetching, decoding and lon/lat conversion are done
 //   once per cell and shared by every Mercator tile the cell
 //   covers. The benchmark showed this is what brings the adapter's
@@ -74,6 +78,41 @@ export function concentrationShift(concentration) {
 	if (concentration === 1) return 0;
 	const steps = Math.log(concentration) / Math.log(4);
 	return concentration > 1 ? Math.ceil(steps) : Math.floor(steps);
+}
+
+// Latitude correction for the concentration shift.
+//
+// s is tuned at a reference latitude (Sapporo, where the house
+// strength was chosen). A Mercator display magnifies the ground
+// by sec φ, so at display zoom Z a screenful covers ground
+// ∝ cos φ across, while a HEALPix cell's ground size does not
+// depend on latitude at all. Uncorrected, cells therefore look
+// bigger on screen — and fewer per screenful, i.e. the
+// concentration feels thinner — the further from the equator
+// the map centre sits. Adding
+//
+//   Δ(φ) = log2(cos φ0 / cos φ)
+//
+// to s (s_eff = s + Δ) keeps the cells' screen size, and so
+// the felt concentration, constant across latitudes: Δ is
+// about +1.03 at Syowa Station (69°S, so standard s = -1 reads
+// one order finer there) and about -0.45 at the equator. The
+// host must apply the same s_eff to its style's zoom
+// evaluation, or the simultaneous-shift lockstep breaks.
+// φ0 matches the sapporo area centre in src/regions.js.
+export const CONCENTRATION_REFERENCE_LATITUDE = 43.0686;
+
+export function latitudeCorrection(
+	latitude,
+	referenceLatitude = CONCENTRATION_REFERENCE_LATITUDE,
+) {
+	if (!Number.isFinite(latitude))
+		throw new Error(`hpx-source: invalid latitude ${latitude}`);
+	// Web Mercator ends at ±85.0511°; clamp so cos stays sane
+	// for centres reported beyond it.
+	const clampLat = (deg) => Math.min(85.0511, Math.max(-85.0511, deg));
+	const rad = (deg) => (clampLat(deg) * Math.PI) / 180;
+	return Math.log2(Math.cos(rad(referenceLatitude)) / Math.cos(rad(latitude)));
 }
 
 const EMPTY_TILE = new Uint8Array(0);

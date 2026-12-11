@@ -172,12 +172,21 @@ attribution when repointing its source.
 The libre edition's slider adjusts how many EqualTiles cells
 a screenful loads — an editorial ratio, unlike scale. It is
 a real-valued shift s in [−2, 0] (default −1 標準， presets
-うすい −2 / 濃い 0, `?concentration=` overrides), applied to
-data and style together: the adapter serves
-`order = round(Z − 2 + s)` and the style's zoom dependence
-is evaluated at Z + s (`src/libre/shift-style.js`), so style
-expectation and data content level stay in lockstep and
-layer-availability gaps (e.g. RdEdg at standard) cannot
-open. Definition, analogy, headroom arithmetic, and measured
-cell counts: [concentration.md](concentration.md). Keep the
+うすい −2 / 濃い 0, `?concentration=` overrides), tuned at
+Sapporo's latitude and corrected for the map-centre latitude
+φ before use: the effective shift is
+`s_eff = s + log2(cos φ0 / cos φ)` with φ0 = 43.0686°
+(`latitudeCorrection()` in `src/hpx-source/index.js`; Δ ≈
++1.03 at Syowa Station, −0.45 at the equator), so the felt
+concentration stays constant as the map moves. s_eff is
+applied to data and style together: the adapter serves
+`order = round(Z − 2 + s_eff)` and the style's zoom
+dependence is evaluated at Z + s_eff
+(`src/libre/shift-style.js`), so style expectation and data
+content level stay in lockstep and layer-availability gaps
+(e.g. RdEdg at standard) cannot open. Panning recomputes Δ
+but reloads tiles only when round(s_eff) crosses a
+half-integer. Definition, analogy, headroom arithmetic,
+latitude correction, and measured cell counts:
+[concentration.md](concentration.md). Keep the
 name 濃度 / concentration in code, UI, and docs.
