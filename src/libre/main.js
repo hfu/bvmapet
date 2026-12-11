@@ -6,8 +6,9 @@
 // Web-Mercator z/x/y vector tiles on the fly. The bundle stays
 // the canonical product; this page is a second reader of it.
 //
-// Regions (src/regions.js, the catalog): Sapporo (face 1) and
-// Syowa Station (face 8) at present, switchable in the card and
+// Regions (src/regions.js, the catalog): Hokkaido (face 1;
+// Sapporo, Soya and Etorofu areas) and Syowa Station (face 8),
+// switchable in the card and
 // by ?region= (areas within a region by ?area=). Switching swaps
 // the adapter's archives (handler.setArchives), rebuilds the
 // styles with the region's attribution, and flies to the area's

@@ -1,6 +1,8 @@
 // PMTiles v3 の最小ライタ（bvmapet Phase 1 試作用）。
 // 仕様：https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md
 // タイルは gzip 格納、ディレクトリ／メタデータは無圧縮、clustered=1。
+// ルートディレクトリが読み手の先頭取得（16 KiB）に収まらない規模では
+// リーフディレクトリに分割する（hokkaido 束 48,655タイルで必要になった）。
 import { gzipSync } from "node:zlib";
 
 /** PMTiles の tileid（z/x/y → 通し番号。レベル内は Hilbert 曲線順） */
@@ -63,13 +65,33 @@ export function writePMTiles(tiles, opts) {
     offset += it.gz.length;
   }
   const tileData = Buffer.concat(contents);
-  const rootDir = serializeDirectory(entries);
+  // 読み手（pmtiles JS）は先頭 16 KiB でヘッダ＋ルートを読むため、
+  // ルートが収まらない場合はリーフに分割する。リーフ1つは
+  // 4,096エントリまで（直列化しても約16 KiB 以内）。
+  let rootDir = serializeDirectory(entries);
+  let leafDir = Buffer.alloc(0);
+  const HEADER_LEN = 127;
+  if (HEADER_LEN + rootDir.length > 16384) {
+    const LEAF_ENTRIES = 4096;
+    const rootEntries = [];
+    const leafParts = [];
+    let leafOffset = 0;
+    for (let i = 0; i < entries.length; i += LEAF_ENTRIES) {
+      const chunk = entries.slice(i, i + LEAF_ENTRIES);
+      const leaf = serializeDirectory(chunk);
+      rootEntries.push({ tileId: chunk[0].tileId, offset: leafOffset, length: leaf.length, runLength: 0 });
+      leafParts.push(leaf);
+      leafOffset += leaf.length;
+    }
+    rootDir = serializeDirectory(rootEntries);
+    leafDir = Buffer.concat(leafParts);
+  }
   const metadata = Buffer.from(JSON.stringify(opts.metadata ?? {}), "utf8");
 
-  const HEADER_LEN = 127;
   const rootOffset = HEADER_LEN;
   const metadataOffset = rootOffset + rootDir.length;
-  const tilesOffset = metadataOffset + metadata.length;
+  const leafOffsetAbs = metadataOffset + metadata.length;
+  const tilesOffset = leafOffsetAbs + leafDir.length;
 
   const header = Buffer.alloc(HEADER_LEN);
   header.write("PMTiles", 0, "ascii");
@@ -77,7 +99,7 @@ export function writePMTiles(tiles, opts) {
   const u64 = (pos, v) => header.writeBigUInt64LE(BigInt(v), pos);
   u64(8, rootOffset); u64(16, rootDir.length);
   u64(24, metadataOffset); u64(32, metadata.length);
-  u64(40, 0); u64(48, 0); // leaf directory なし
+  u64(40, leafDir.length ? leafOffsetAbs : 0); u64(48, leafDir.length);
   u64(56, tilesOffset); u64(64, tileData.length);
   u64(72, entries.length); // addressed tiles（runLength 合計）
   u64(80, entries.length); // tile entries
@@ -96,5 +118,5 @@ export function writePMTiles(tiles, opts) {
   header[118] = opts.center[2];
   header.writeInt32LE(e7(opts.center[0]), 119);
   header.writeInt32LE(e7(opts.center[1]), 123);
-  return Buffer.concat([header, rootDir, metadata, tileData]);
+  return Buffer.concat([header, rootDir, metadata, leafDir, tileData]);
 }

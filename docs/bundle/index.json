@@ -1,6 +1,6 @@
 {
-  "made": "2026-12-10T21:19:59.504Z",
-  "source": "face 1 (Sapporo): bvmap-koicha (dwg7, processed from GSI optimal_bvmap), orders 11/12/13/14 at Order = Z - 2, source-tile-boundary fragments stitched before cell assignment, bbox 141.28925,43.02363,141.41235,43.11357; face 8 (Syowa Station): GSI Antarctic topographic vector data mapped to the bvmap schema (see syowa.md)",
+  "made": "2026-12-11T12:57:36.000Z",
+  "source": "face 1 (Hokkaido: Sapporo, Soya, Etorofu): bvmap-koicha (dwg7, processed from GSI optimal_bvmap), orders 11/12/13/14 at Order = Z - 2, source-tile-boundary fragments stitched before cell assignment, coverage is a union of 8 boxes (Sapporo 141.28925,43.02363,141.41235,43.11357; Wakkanai-Cape Soya 141.58,45.36,141.98,45.55; Rishiri 141.10,45.05,141.38,45.27; Rebun 140.98,45.25,141.10,45.48; Etorofu 146.80,44.42,147.25,44.90 / 147.10,44.80,147.70,45.20 / 147.55,45.10,148.15,45.42 / 148.00,45.32,148.78,45.58), empty (sea) cells not baked; face 8 (Syowa Station): GSI Antarctic topographic vector data mapped to the bvmap schema (see syowa.md)",
   "layers": [
     "WA",
     "AdmArea",
@@ -36,10 +36,10 @@
   "faces": [
     {
       "face": 1,
-      "file": "equaltiles-sapporo-face1.pmtiles",
-      "tiles": 974,
-      "bytes": 13942498,
-      "url": "https://depot.optgeo.org/equaltiles-sapporo-face1.pmtiles"
+      "file": "equaltiles-hokkaido-face1.pmtiles",
+      "tiles": 48655,
+      "bytes": 86873668,
+      "url": "https://depot.optgeo.org/equaltiles-hokkaido-face1.pmtiles"
     },
     {
       "face": 8,
@@ -49,7 +49,7 @@
       "url": "https://depot.optgeo.org/equaltiles-syowa-face8.pmtiles"
     }
   ],
-  "tiles": 1082,
-  "bytes": 15569476,
+  "tiles": 48763,
+  "bytes": 88500646,
   "delivery": "Archives are hosted on stars at depot.optgeo.org (published 2026-12-11); this catalog stays on the site and sw.js proxies the archive requests to depot. Manifests: <name>.manifest.json next to each archive on depot."
 }

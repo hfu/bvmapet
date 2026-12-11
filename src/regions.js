@@ -7,8 +7,8 @@
 // Shape: a region is one data product (one or more face archives
 // on depot) with one or more named areas — the initial-view
 // candidates the switcher offers. A region whose bundle covers
-// several separated places (the planned hokkaido bundle: Sapporo,
-// Soya and Etorofu in one archive) is one entry with several
+// several separated places (the hokkaido bundle: Sapporo, Soya
+// and Etorofu in one archive) is one entry with several
 // areas, not several regions. A region spanning several HEALPix
 // faces lists several bundles; readers dispatch by face.
 //
@@ -23,15 +23,24 @@
 
 export const REGIONS = [
 	{
-		id: "sapporo",
-		label: "Sapporo 札幌",
+		// Hokkaido 北海道： one bundle, three areas (Sapporo, Soya,
+		// Etorofu) — the initial version of the region that is to
+		// cover all Hokkaido (hokkaido-bundle-plan-2026-12-11.md).
+		// It replaced the sapporo region 2026-12-11; the old
+		// equaltiles-sapporo-face1.pmtiles stays on depot,
+		// unreferenced. Coverage is a union of boxes (recorded in
+		// the bundle manifest); empty (sea) cells are not baked,
+		// so the styles render absent cells as sea: background =
+		// water colour, AdmArea fill = land colour on top.
+		id: "hokkaido",
+		label: "Hokkaido 北海道",
 		bundles: [
 			{
 				face: 1,
-				file: "equaltiles-sapporo-face1.pmtiles",
-				url: "https://depot.optgeo.org/equaltiles-sapporo-face1.pmtiles",
-				tiles: 974,
-				bytes: 13942498,
+				file: "equaltiles-hokkaido-face1.pmtiles",
+				url: "https://depot.optgeo.org/equaltiles-hokkaido-face1.pmtiles",
+				tiles: 48655,
+				bytes: 86873668,
 			},
 		],
 		minOrder: 11,
@@ -43,6 +52,22 @@ export const REGIONS = [
 				center: [141.3508, 43.0686], // Sapporo station
 				libreZoom: 14,
 				orthoZoom: 12,
+			},
+			{
+				// Wakkanai, Cape Soya, Rishiri and Rebun in one view.
+				id: "soya",
+				label: "Soya 宗谷（稚内・利尻・礼文）",
+				center: [141.45, 45.38],
+				libreZoom: 10,
+				orthoZoom: 8,
+			},
+			{
+				// Centred on Shana 紗那.
+				id: "etorofu",
+				label: "Etorofu 択捉島",
+				center: [147.875, 45.225],
+				libreZoom: 11,
+				orthoZoom: 9,
 			},
 		],
 		attribution:

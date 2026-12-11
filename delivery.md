@@ -5,8 +5,11 @@
 Fujimura の決定により、束の配信は自前配信（stars、Raspberry
 Pi）へ移行した。2026-12-11 に次の2束を公開済みである。
 
-- `https://depot.optgeo.org/equaltiles-sapporo-face1.pmtiles`
-  （13,942,498 B、SHA-256 `87f3b6de…`、order 11–14、974タイル）
+- `https://depot.optgeo.org/equaltiles-hokkaido-face1.pmtiles`
+  （86,873,668 B、SHA-256 `b1722d0a…`、order 11–14、48,655タイル。
+  札幌・宗谷・択捉の初期版で、2026-12-11 に sapporo 束
+  `equaltiles-sapporo-face1.pmtiles`（13,942,498 B、974タイル）を
+  置き換えた。旧束は depot に残し、削除しない）
 - `https://depot.optgeo.org/equaltiles-syowa-face8.pmtiles`
   （1,626,978 B、SHA-256 `78dd17cb…`、order 11–14、108タイル）
 - マニフェストは同じ場所の `<名前>.manifest.json`

@@ -24,7 +24,8 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
   range, areas/initial views, attribution). Both editions import
   it; never hard-code a region in edition code. A region may
   hold several bundles (faces) and several areas (the planned
-  hokkaido region: one bundle, Sapporo/Soya/Etorofu areas).
+  hokkaido region: one bundle, Sapporo/Soya/Etorofu areas,
+  which replaced the sapporo region 2026-12-11).
   `?region=` / `?area=` select; the switcher UI is built from
   the catalog. `scripts/build.mjs` fails the build if the
   catalog and `public/bundle/index.json` (the ortho engine's
@@ -53,8 +54,11 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
 One PMTiles archive per face, orders 11–14, MVT inside, face
 coordinates (x = ix north-east, y = iy north-west, **y up**),
 extent 4096. Published on depot (see Delivery):
-`equaltiles-sapporo-face1.pmtiles` (Sapporo 10 km × 10 km around
-the station; outside the box there is no data) and
+`equaltiles-hokkaido-face1.pmtiles` (Hokkaido initial version:
+Sapporo 10 km × 10 km around the station, Soya, Etorofu;
+[hokkaido-bundle-plan-2026-12-11.md](hokkaido-bundle-plan-2026-12-11.md);
+it replaced the sapporo bundle 2026-12-11, which stays on depot
+unreferenced) and
 `equaltiles-syowa-face8.pmtiles` (Syowa Station, [syowa.md](syowa.md)).
 
 Bake rules (production is `tools/bake.mjs`; see
@@ -96,8 +100,8 @@ Bake rules (production is `tools/bake.mjs`; see
 ## Delivery: stars (depot.optgeo.org) since 2026-12-11
 
 The archives are hosted on stars, the owner's Raspberry Pi:
-`https://depot.optgeo.org/equaltiles-sapporo-face1.pmtiles`
-(13,942,498 B) and `…/equaltiles-syowa-face8.pmtiles`
+`https://depot.optgeo.org/equaltiles-hokkaido-face1.pmtiles`
+(86,873,668 B) and `…/equaltiles-syowa-face8.pmtiles`
 (1,626,978 B), each with a `<name>.manifest.json` beside it
 (SHA-256, bytes, order range, attribution). Depot answers Range
 206 with CORS `*`. Decision record and update rules:
@@ -159,7 +163,7 @@ as hfu/tet. The libre edition and `src/hpx-source/` contain no
 ortho-earth code since 2026-12-11; the repository license
 stays GPL-3.0 because of the ortho edition. Data
 attribution is separate, per region in `src/regions.js`, and must
-stay visible in both editions (Sapporo:
+stay visible in both editions (Hokkaido:
 国土地理院最適化ベクトルタイルを加工した bvmap-koicha（dwg7）;
 Syowa Station: 国土地理院 南極地形図ベクトルデータ — "Syowa" is
 the official spelling, also written "Showa").

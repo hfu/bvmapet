@@ -13,11 +13,9 @@
 // names, filters and paint, and glyphs/sprite stay at
 // stars.optgeo.org.
 //
-// Fit against the bundle (20 of koicha's 24 layers are present in
-// the Sapporo box; properties pass through unchanged): every
-// source-layer the style names exists in the bundle except
-// TpgphArea, Cstline, WStrA and Isbt, which have no data in the
-// box; layers on those four simply draw nothing here. The
+// Fit against the bundle (properties pass through unchanged):
+// every source-layer the style names exists in the hokkaido
+// bundle except Isbt; layers on it simply draw nothing. The
 // properties the filters read (vt_code, vt_lvorder, vt_flag17,
 // vt_rdctg, vt_alti, vt_text, ...) are koicha's own and pass
 // through as-is.
@@ -40,6 +38,20 @@ export async function buildNightskyStyle(tilesUrl, attribution) {
 		throw new Error(`nightsky style fetch failed: HTTP ${res.status}`);
 	const style = await res.json();
 	const original = style.sources?.bvmap ?? {};
+	// Sea background: as published, the background is the land
+	// colour at map zooms, so empty (unbaked) sea cells and
+	// out-of-coverage ground would render as land against the
+	// WA sea polygons. Set it to the style's own WA colour;
+	// its AdmArea fill already paints the land on top
+	// (2026-12-11, hokkaido bundle).
+	for (const layer of style.layers ?? []) {
+		if (layer.type === "background") {
+			layer.paint = {
+				...layer.paint,
+				"background-color": "rgba(30,40,43,1)",
+			};
+		}
+	}
 	style.sources = {
 		bvmap: {
 			type: "vector",

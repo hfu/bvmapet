@@ -11,18 +11,24 @@ The site's region catalog is `src/regions.js` — name, bundle
 URL(s) on depot, face, order range, initial views (a region may
 hold several named areas), and attribution per region. Both
 editions switch regions in the card and by `?region=` (areas by
-`?area=`); no region is hard-coded in edition code. A planned
-hokkaido region (one bundle covering Sapporo, Soya and Etorofu)
-will be one catalog entry with three areas.
+`?area=`); no region is hard-coded in edition code.
 
-- **Sapporo 札幌** — face 1 (the north polar cap face), orders
-  11–14, holding koicha z13/z14/z15/z16 over a 10 km × 10 km box
-  around Sapporo station (43.0686°N, 141.3508°E), baked with
+- **Hokkaido 北海道** — face 1 (the north polar cap face), orders
+  11–14, holding koicha z13/z14/z15/z16, baked with
   **Order = Z − 2**, face coordinates (x = ix north-east, y = iy
-  north-west, y up), MVT inside. Features split at source tile
-  boundaries are stitched before cell assignment, so seams
-  remain only at HEALPix cell boundaries. Outside the box there
-  is no data — the backdrop is a plain land colour.
+  north-west, y up), MVT inside. One bundle, three areas:
+  Sapporo 札幌 (the original 10 km × 10 km box around Sapporo
+  station, 43.0686°N, 141.3508°E), Soya 宗谷（稚内・利尻・礼文）
+  and Etorofu 択捉島 — the initial version of a region meant to
+  cover all Hokkaido
+  ([hokkaido-bundle-plan-2026-12-11.md](hokkaido-bundle-plan-2026-12-11.md)).
+  Features split at source tile boundaries are stitched before
+  cell assignment, so seams remain only at HEALPix cell
+  boundaries. Empty (sea) cells are not baked; the styles render
+  absent cells as sea (background = water colour, AdmArea fill =
+  land), so out-of-coverage ground is sea too. It replaced the
+  sapporo region on 2026-12-11; the old bundle stays on depot,
+  unreferenced.
 - **Syowa Station 昭和基地** — face 8, orders 11–14, GSI
   Antarctic topographic vector data mapped to the bvmap schema
   ([syowa.md](syowa.md)). "Syowa" is the official English
@@ -87,7 +93,7 @@ reader cost, the concentration concept, the Syowa Station case
 
 Since 2026-12-11 the archives are hosted on **stars**, the
 owner's Raspberry Pi, at depot.optgeo.org:
-`equaltiles-sapporo-face1.pmtiles` (13,942,498 B) and
+`equaltiles-hokkaido-face1.pmtiles` (86,873,668 B) and
 `equaltiles-syowa-face8.pmtiles` (1,626,978 B, the Syowa Station
 bundle of [syowa.md](syowa.md)), each with a
 `<name>.manifest.json` beside it. Depot answers HTTP Range with

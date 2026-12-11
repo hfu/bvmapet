@@ -2,9 +2,9 @@
 // GSI data re-assigned to HEALPix equal-area cells and rendered
 // with the @ortho-earth/globe engine.
 //
-// Regions (src/regions.js, the catalog): Sapporo (face 1,
-// bvmap-koicha orders 11-14 over a 10 km x 10 km box around the
-// station) and Syowa Station (face 8, GSI Antarctic topographic
+// Regions (src/regions.js, the catalog): Hokkaido (face 1,
+// bvmap-koicha orders 11-14; Sapporo, Soya and Etorofu areas in
+// one bundle) and Syowa Station (face 8, GSI Antarctic topographic
 // vector data mapped to the bvmap schema; syowa.md), switchable
 // in the card and by ?region= (areas within a region by
 // ?area=). The engine's catalog (bundle/index.json) already
@@ -61,7 +61,7 @@ function regionAttribution() {
 
 // Register the tile-delivery service worker and wait until it
 // controls this page, so the engine's Range requests for
-// bundle/equaltiles-sapporo-face1.pmtiles are proxied to depot.
+// bundle/equaltiles-hokkaido-face1.pmtiles are proxied to depot.
 // Resolves false when service workers are unavailable; the globe then
 // starts anyway and the bundle simply does not load.
 async function prepareDelivery() {
@@ -107,7 +107,9 @@ try {
 				{
 					id: "background",
 					type: "background",
-					paint: { "background-color": "#e9ede3" },
+					// Sea colour, matching the WA fill in
+						// bvmapStyle: absent cells render as sea.
+						paint: { "background-color": "#86b6e6" },
 				},
 			],
 		},

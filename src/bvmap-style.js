@@ -17,7 +17,7 @@
 // the engine's trial schema (uniform default height) so the tile
 // builder can stand them up at the finest orders.
 //
-// Only the principal layers are styled. AdmArea (fill), Anno (labels),
+// Only the principal layers are styled. Anno (labels),
 // Cntr is drawn thin; PwrTrnsmL, RdCompt, SpcfArea, StrctArea,
 // StrctLine, TpgphLine and WRltLine are left unstyled in this
 // prototype and therefore not drawn.
@@ -26,6 +26,17 @@ const zw = (...stops) => ["interpolate", ["linear"], ["zoom"], ...stops.flat()];
 
 export const bvmapStyle = {
 	layers: [
+		// Land: the AdmArea fill over the sea-coloured backdrop
+		// (src/main.js), so empty (unbaked) sea cells and
+		// out-of-coverage ground render as water with no seam
+		// against the WA fill (2026-12-11, hokkaido bundle).
+		{
+			id: "bv-land",
+			type: "fill",
+			"source-layer": "AdmArea",
+			filter: ["==", ["geometry-type"], "Polygon"],
+			paint: { "fill-color": "#e9ede3" },
+		},
 		// Water areas (lakes, wide rivers, sea).
 		{
 			id: "bv-water",

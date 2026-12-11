@@ -40,10 +40,23 @@ export function buildLibreStyle(tilesUrl, attribution) {
 			},
 		},
 		layers: [
+			// Background is the sea: empty (unbaked) cells and
+			// out-of-coverage ground render as water, the same
+			// colour as the WA fill below, so the two meet with
+			// no seam. Land is the AdmArea fill on top of it
+			// (2026-12-11, with the hokkaido bundle's sea cells).
 			{
 				id: "background",
 				type: "background",
-				paint: { "background-color": "#e9ede3" },
+				paint: { "background-color": "#86b6e6" },
+			},
+			{
+				id: "bv-land",
+				type: "fill",
+				source: "bvmapet",
+				"source-layer": "AdmArea",
+				filter: ["==", ["geometry-type"], "Polygon"],
+				paint: { "fill-color": "#e9ede3" },
 			},
 			// Water areas (lakes, wide rivers, sea).
 			{

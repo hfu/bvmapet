@@ -3,8 +3,12 @@
  * The EqualTiles bundle archives are hosted on stars (the owner's
  * Raspberry Pi) at depot.optgeo.org, published 2026-12-11:
  *
- *   https://depot.optgeo.org/equaltiles-sapporo-face1.pmtiles
+ *   https://depot.optgeo.org/equaltiles-hokkaido-face1.pmtiles
  *   https://depot.optgeo.org/equaltiles-syowa-face8.pmtiles
+ *
+ * The hokkaido bundle replaced the sapporo bundle 2026-12-11;
+ * equaltiles-sapporo-face1.pmtiles stays on depot and stays in
+ * the proxy table below so stale cached pages keep working.
  *
  * The libre edition reads the depot URL directly and needs no
  * worker. The ortho edition's engine (@ortho-earth/core
@@ -28,6 +32,9 @@
 
 const DEPOT = "https://depot.optgeo.org/";
 const ARCHIVES = {
+	"equaltiles-hokkaido-face1.pmtiles": DEPOT + "equaltiles-hokkaido-face1.pmtiles",
+	// Superseded 2026-12-11 by the hokkaido bundle; kept for
+	// stale cached pages.
 	"equaltiles-sapporo-face1.pmtiles": DEPOT + "equaltiles-sapporo-face1.pmtiles",
 	"equaltiles-syowa-face8.pmtiles": DEPOT + "equaltiles-syowa-face8.pmtiles",
 	// Legacy name from the base64-parts era.
