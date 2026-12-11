@@ -54,20 +54,23 @@ export const REGIONS = [
 				orthoZoom: 12,
 			},
 			{
-				// Wakkanai, Cape Soya, Rishiri and Rebun in one view.
+				// Centred on Wakkanai station 稚内駅 (the earlier
+				// wide view centred on the sea between Wakkanai,
+				// Rishiri and Rebun; Cape Soya and the islands are
+				// a pan away).
 				id: "soya",
 				label: "Soya 宗谷（稚内・利尻・礼文）",
-				center: [141.45, 45.38],
-				libreZoom: 10,
-				orthoZoom: 8,
+				center: [141.677, 45.417], // Wakkanai station
+				libreZoom: 14,
+				orthoZoom: 12,
 			},
 			{
-				// Centred on Shana 紗那.
+				// Centred on the Shana 紗那 town area.
 				id: "etorofu",
 				label: "Etorofu 択捉島",
-				center: [147.875, 45.225],
-				libreZoom: 11,
-				orthoZoom: 9,
+				center: [147.8767, 45.2261],
+				libreZoom: 14,
+				orthoZoom: 12,
 			},
 		],
 		attribution:

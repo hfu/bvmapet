@@ -11,7 +11,7 @@
 // switchable in the card and
 // by ?region= (areas within a region by ?area=). Switching swaps
 // the adapter's archives (handler.setArchives), rebuilds the
-// styles with the region's attribution, and flies to the area's
+// styles with the region's attribution, and jumps instantly to the area's
 // initial view. The concentration slider and style switch work
 // in every region; all regions share the bvmap schema, so the
 // same styles draw them.
@@ -175,9 +175,14 @@ const map = new maplibregl.Map({
 	zoom: area.libreZoom,
 	minZoom: 12,
 	maxZoom: 18,
-	hash: true,
+	hash: "map", // #map=zoom/lat/lng; a hash in the URL wins over ?area=
 	attributionControl: { compact: true },
 });
+// A #map= hash in the URL overrides the area's initial view
+// (MapLibre applies it in the constructor), so take the
+// latitude correction's starting point from where the map
+// actually opened, not from the area.
+centreLatitude = map.getCenter().lat;
 map.addControl(new maplibregl.NavigationControl(), "top-right");
 map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
 
@@ -326,7 +331,7 @@ markConcentration();
 // steps there), otherwise once s_eff has drifted 0.05 from
 // what the style was built with, and finally on moveend so
 // the resting state is exact. A pan across a region (Sapporo
-// to Syowa is a flyTo) therefore reloads tiles at most a
+// to Syowa is a jump) therefore reloads tiles at most a
 // couple of times, not per frame.
 map.on("move", () => {
 	centreLatitude = map.getCenter().lat;
@@ -347,7 +352,7 @@ map.on("moveend", () => {
 // --- Region switching (card buttons + ?region= / ?area=) ---
 //
 // A region switch swaps the adapter's archives and the styles'
-// attribution, then flies to the area's initial view. The style
+// attribution, then jumps instantly to the area's initial view. The style
 // is reset without diff so the source (and its attribution in
 // the attribution control) is rebuilt and tiles are re-requested
 // from the new bundle; concentration and the active style carry
@@ -361,8 +366,8 @@ const regionSwitcher = buildRegionSwitcher(
 			region = nextRegion;
 			area = nextArea;
 			// The destination's latitude sets the correction
-			// from the start (the flyTo's move events then
-			// track the camera the rest of the way).
+			// from the start (the jumpTo move events
+			// then confirm it).
 			centreLatitude = area.center[1];
 			hpxHandler.setShift(effectiveShift());
 			lastRoundedShift = Math.round(effectiveShift());
@@ -377,7 +382,7 @@ const regionSwitcher = buildRegionSwitcher(
 				const style = shiftedActiveStyle();
 				if (style) map.setStyle(style, { diff: false });
 			}
-			map.flyTo({ center: area.center, zoom: area.libreZoom });
+			map.jumpTo({ center: area.center, zoom: area.libreZoom });
 			markRegionInUrl(region, area);
 			regionSwitcher.update(region, area);
 		},

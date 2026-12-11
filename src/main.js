@@ -8,7 +8,7 @@
 // vector data mapped to the bvmap schema; syowa.md), switchable
 // in the card and by ?region= (areas within a region by
 // ?area=). The engine's catalog (bundle/index.json) already
-// lists every face, so a region switch here is a camera flight
+// lists every face, so a region switch here is an instant camera jump
 // plus the card's attribution; the engine reads whichever face
 // the view covers. One caveat: the attribution handed to the
 // engine at startup is the initial region's, and the engine has
@@ -155,7 +155,7 @@ const regionSwitcher = buildRegionSwitcher(
 		onPick(nextRegion, nextArea) {
 			region = nextRegion;
 			area = nextArea;
-			map.flyTo({ center: area.center, zoom: area.orthoZoom });
+			map.jumpTo({ center: area.center, zoom: area.orthoZoom });
 			markRegion();
 		},
 	},
