@@ -97,11 +97,20 @@ boot?.step("delivery");
 
 let map;
 try {
+	// A hash carried over from the libre edition (#map=z/lat/lng,
+	// MapLibre hash:"map") is not an ortho view hash; convert it
+	// (libre zoom + 1, the Sapporo/Etorofu offset above) instead
+	// of handing the engine an unparseable view, which opened
+	// on the sea backdrop with no tiles.
+	const libreHash = /^#map=([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)/.exec(
+		location.hash,
+	);
 	map = await createGlobe({
 		target: "#map",
-		view:
-			location.hash ||
-			`#${area.orthoZoom}/${area.center[1]}/${area.center[0]}`,
+		view: libreHash
+			? `#${+libreHash[1] + 1}/${libreHash[2]}/${libreHash[3]}`
+			: location.hash ||
+				`#${area.orthoZoom}/${area.center[1]}/${area.center[0]}`,
 		style: {
 			version: 8,
 			name: "bvmapet backdrop",

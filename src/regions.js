@@ -53,7 +53,10 @@ export const REGIONS = [
 				shortLabel: "札幌",
 				center: [141.3508, 43.0686], // Sapporo station
 				libreZoom: 14,
-				orthoZoom: 12,
+				// Ortho zoom is not libreZoom - 2: at 12 the engine
+				// drew no bundle tiles at all (sea backdrop only,
+				// measured 2026-12-12 headless); 15 draws fully.
+				orthoZoom: 15,
 			},
 			{
 				// Centred on Wakkanai station 稚内駅 (the earlier
@@ -65,7 +68,7 @@ export const REGIONS = [
 				shortLabel: "宗谷",
 				center: [141.677, 45.417], // Wakkanai station
 				libreZoom: 14,
-				orthoZoom: 12,
+				orthoZoom: 16, // 15 still blank here (2026-12-12)
 			},
 			{
 				// Centred on the Shana 紗那 town area.
@@ -74,7 +77,7 @@ export const REGIONS = [
 				shortLabel: "択捉",
 				center: [147.8767, 45.2261],
 				libreZoom: 14,
-				orthoZoom: 12,
+				orthoZoom: 15,
 			},
 		],
 		attribution:
@@ -115,7 +118,7 @@ export const REGIONS = [
 				shortLabel: "昭和基地",
 				center: [39.575, -69.006],
 				libreZoom: 15,
-				orthoZoom: 13,
+				orthoZoom: 17, // 15/16 blank, 17 draws (2026-12-12)
 			},
 		],
 		attribution:
