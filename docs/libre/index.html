@@ -2,78 +2,55 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>bvmapet libre — bvmap in EqualTiles, read by MapLibre</title>
 <style>
 html, body { margin: 0; height: 100%; overflow: hidden; background: #86b6e6; /* sea, as in the style */ }
 #map { position: fixed; inset: 0; }
-#card {
-	position: fixed;
-	top: 12px;
-	left: 12px;
-	z-index: 10;
-	background: rgba(18, 24, 34, 0.82);
-	color: #eef3f8;
-	font: 12px/1.5 system-ui, sans-serif;
-	padding: 9px 13px 10px;
-	border-radius: 10px;
-	box-shadow: 0 2px 10px rgba(10, 20, 30, 0.35);
-	max-width: 300px;
-}
-#card .t { font-weight: 600; letter-spacing: 0.02em; }
-#card a { color: #ffd479; }
-#card .stylerow, #card .regionrow { margin-top: 7px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-#card .stylerow button, #card .regionrow button {
-	font: inherit;
-	color: #eef3f8;
-	background: rgba(255, 255, 255, 0.10);
-	border: 1px solid rgba(255, 255, 255, 0.25);
-	border-radius: 6px;
-	padding: 1px 9px;
-	cursor: pointer;
-}
-#card .stylerow button.on, #card .regionrow button.on {
-	background: #ffd479;
-	border-color: #ffd479;
-	color: #18222e;
-	font-weight: 600;
-}
-#stylenote { margin-top: 5px; color: #ffd479; }
-#concnote { margin-top: 5px; color: #cfe0ee; }
-#card .concrow { margin-top: 7px; display: flex; align-items: center; gap: 6px; }
-#conc-slider { flex: 1; min-width: 0; accent-color: #ffd479; }
-#card .concticks {
-	display: flex; justify-content: space-between;
-	margin: 1px 2px 0 44px; color: #cfe0ee; font-size: 11px;
-}
 </style>
-  <script type="module" crossorigin src="./assets/index-QvYORBpi.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index--S9olhOP.css">
+  <script type="module" crossorigin src="./assets/index-CiaijHva.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D6PLkbPN.css">
 </head>
 <body>
 <div id="map"></div>
 <div id="card">
-	<div class="t">bvmapet — libre edition</div>
-	<div>The EqualTiles bundles (HEALPix cells) reprojected on the fly
-	for MapLibre GL JS by the hpx-source protocol adapter.
-	<a href="../ortho/">ortho edition</a> · <a href="../">bvmapet</a></div>
-	<div id="region-switcher"></div>
-	<div class="stylerow">Style:
-		<button id="style-bvmapet" type="button">bvmapet</button>
-		<button id="style-nightsky" type="button">nightsky</button>
+	<div class="card-head">
+		<span class="card-title">bvmapet</span>
+		<span class="card-edition">libre edition</span>
+		<button class="card-toggle" type="button" aria-expanded="true" aria-label="Minimize controls">
+			<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 8 5.5l5 5"/></svg>
+		</button>
 	</div>
-	<div id="stylenote"></div>
-	<div class="concrow"><label for="conc-slider">濃度:</label>
-		<input id="conc-slider" type="range" min="-2" max="0" step="0.01"
-			value="-1" list="conc-ticks" aria-label="濃度 (concentration shift s)">
-		<datalist id="conc-ticks">
-			<option value="-2"></option>
-			<option value="-1"></option>
-			<option value="0"></option>
-		</datalist>
+	<div class="card-body">
+		<div id="region-switcher"></div>
+		<div class="card-section">
+			<div class="card-label">スタイル Style</div>
+			<div class="segmented" role="group" aria-label="Style">
+				<button id="style-bvmapet" type="button">bvmapet</button>
+				<button id="style-nightsky" type="button">nightsky</button>
+			</div>
+			<div id="stylenote"></div>
+		</div>
+		<div class="card-section">
+			<div class="card-label"><label for="conc-slider">濃度 Concentration</label><span class="card-value" id="concvalue"></span></div>
+			<div class="concrow">
+				<input id="conc-slider" type="range" min="-2" max="0" step="0.01"
+					value="-1" list="conc-ticks" aria-label="濃度 (concentration shift s)">
+				<datalist id="conc-ticks">
+					<option value="-2"></option>
+					<option value="-1"></option>
+					<option value="0"></option>
+				</datalist>
+			</div>
+			<div class="concticks"><span>うすい −2</span><span>標準 −1</span><span>濃い 0</span></div>
+			<div id="concnote"></div>
+		</div>
+		<div class="card-foot">
+			<p>The EqualTiles bundles (HEALPix cells) reprojected on the fly
+			for MapLibre GL JS by the hpx-source protocol adapter.</p>
+			<p><a href="../ortho/">ortho edition</a> · <a href="../">bvmapet</a></p>
+		</div>
 	</div>
-	<div class="concticks"><span>うすい −2</span><span>標準 −1</span><span>濃い 0</span></div>
-	<div id="concnote"></div>
 </div>
 </body>
 </html>

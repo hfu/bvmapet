@@ -34,6 +34,7 @@ export const REGIONS = [
 		// water colour, AdmArea fill = land colour on top.
 		id: "hokkaido",
 		label: "Hokkaido 北海道",
+		shortLabel: "北海道",
 		bundles: [
 			{
 				face: 1,
@@ -49,6 +50,7 @@ export const REGIONS = [
 			{
 				id: "sapporo",
 				label: "Sapporo 札幌",
+				shortLabel: "札幌",
 				center: [141.3508, 43.0686], // Sapporo station
 				libreZoom: 14,
 				orthoZoom: 12,
@@ -60,6 +62,7 @@ export const REGIONS = [
 				// a pan away).
 				id: "soya",
 				label: "Soya 宗谷（稚内・利尻・礼文）",
+				shortLabel: "宗谷",
 				center: [141.677, 45.417], // Wakkanai station
 				libreZoom: 14,
 				orthoZoom: 12,
@@ -68,6 +71,7 @@ export const REGIONS = [
 				// Centred on the Shana 紗那 town area.
 				id: "etorofu",
 				label: "Etorofu 択捉島",
+				shortLabel: "択捉",
 				center: [147.8767, 45.2261],
 				libreZoom: 14,
 				orthoZoom: 12,
@@ -89,6 +93,7 @@ export const REGIONS = [
 		// region id and bundle name keep the published "syowa".
 		id: "syowa",
 		label: "Syowa Station 昭和基地",
+		shortLabel: "昭和基地",
 		bundles: [
 			{
 				face: 8,
@@ -107,6 +112,7 @@ export const REGIONS = [
 				// centres on Syowa Station within it.
 				id: "syowa",
 				label: "Syowa Station 昭和基地",
+				shortLabel: "昭和基地",
 				center: [39.575, -69.006],
 				libreZoom: 15,
 				orthoZoom: 13,
@@ -167,56 +173,59 @@ export function clearRegionFromUrl() {
 	history.replaceState(null, "", url);
 }
 
-// The switcher UI shared by both editions: a row of region
-// buttons, plus a row of area buttons when the active region has
-// more than one area. The host page provides the container and
-// the button styling (.regionrow button / .on, as in the libre
-// card); this builds the buttons from the catalog and reports
-// picks through onPick(region, area). Returns { update } to
-// reflect state changed elsewhere (e.g. the initial URL).
+// The switcher UI shared by both editions: two segmented
+// controls (region, and area when the active region has more
+// than one) under a section label, built from the catalog and
+// reporting picks through onPick(region, area). Buttons carry
+// the short label; the full label is the tooltip. Styling is
+// the card's (.segmented in src/card.css). Returns { update }
+// to reflect state changed elsewhere (e.g. the initial URL).
 export function buildRegionSwitcher(container, { onPick }) {
 	container.textContent = "";
+	const section = document.createElement("div");
+	section.className = "card-section";
+	const label = document.createElement("div");
+	label.className = "card-label";
+	label.textContent = "地域 Region";
 	const regionRow = document.createElement("div");
-	regionRow.className = "regionrow";
+	regionRow.className = "segmented";
+	regionRow.setAttribute("role", "group");
+	regionRow.setAttribute("aria-label", "Region");
 	const areaRow = document.createElement("div");
-	areaRow.className = "regionrow arearow";
-	container.append(regionRow, areaRow);
+	areaRow.className = "segmented";
+	areaRow.setAttribute("role", "group");
+	areaRow.setAttribute("aria-label", "Area");
+	section.append(label, regionRow, areaRow);
+	container.append(section);
 
 	let active = null; // { region, area }
 
+	function segment(row, item, isOn, onClick) {
+		const btn = document.createElement("button");
+		btn.type = "button";
+		btn.textContent = item.shortLabel ?? item.label;
+		btn.title = item.label;
+		btn.classList.toggle("on", isOn);
+		btn.setAttribute("aria-pressed", String(isOn));
+		btn.addEventListener("click", onClick);
+		row.append(btn);
+	}
+
 	function render() {
 		regionRow.textContent = "";
-		const label = document.createElement("span");
-		label.textContent = "Region:";
-		regionRow.append(label);
-		for (const region of REGIONS) {
-			const btn = document.createElement("button");
-			btn.type = "button";
-			btn.textContent = region.label;
-			btn.classList.toggle("on", region.id === active?.region.id);
-			btn.addEventListener("click", () => {
-				if (region.id !== active?.region.id) onPick(region, region.areas[0]);
+		for (const region of REGIONS)
+			segment(regionRow, region, region.id === active?.region.id, () => {
+				if (region.id !== active?.region.id)
+					onPick(region, region.areas[0]);
 			});
-			regionRow.append(btn);
-		}
 		areaRow.textContent = "";
 		const areas = active?.region.areas ?? [];
 		areaRow.style.display = areas.length > 1 ? "" : "none";
-		if (areas.length > 1) {
-			const label = document.createElement("span");
-			label.textContent = "Area:";
-			areaRow.append(label);
-			for (const area of areas) {
-				const btn = document.createElement("button");
-				btn.type = "button";
-				btn.textContent = area.label;
-				btn.classList.toggle("on", area.id === active?.area.id);
-				btn.addEventListener("click", () => {
+		if (areas.length > 1)
+			for (const area of areas)
+				segment(areaRow, area, area.id === active?.area.id, () => {
 					if (area.id !== active?.area.id) onPick(active.region, area);
 				});
-				areaRow.append(btn);
-			}
-		}
 	}
 
 	return {

@@ -33,6 +33,7 @@
 
 import { createGlobe } from "@ortho-earth/globe";
 import { bvmapStyle } from "./bvmap-style.js";
+import { initCard } from "./card.js";
 import {
 	resolveRegion,
 	clearRegionFromUrl,
@@ -40,6 +41,7 @@ import {
 } from "./regions.js";
 
 let { region, area } = resolveRegion(location.search);
+initCard();
 
 // Boot progress (the card and its driver are inline in index.html, so
 // the first stage is already on screen while this bundle is fetched

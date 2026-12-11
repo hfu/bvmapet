@@ -1,0 +1,307 @@
+/* The control card shared by both editions (libre / ortho).
+ *
+ * One quiet glass panel, top-left: a header (title + minimise),
+ * then grouped sections — place (region / area), style,
+ * concentration — and a small footer (about + links, and in the
+ * ortho edition the data attribution). Segmented controls for
+ * every switch; the slider is the only continuous control.
+ *
+ * The card follows the map style, not the OS: light glass over
+ * the light styles, dark glass over nightsky (the libre edition
+ * sets data-theme="dark" on #card when nightsky is active).
+ * Minimising collapses it to a pill (title + expand chevron)
+ * that leaves the map alone; the state is kept in localStorage
+ * (src/card.js). Data attribution stays visible while minimised
+ * through each edition's own attribution line (MapLibre's
+ * compact attribution control in libre, the engine's attr
+ * instrument in ortho) — the card's copy is the readable one,
+ * not the only one. */
+
+#card {
+	--card-bg: rgba(250, 250, 252, 0.78);
+	--card-text: #1c1c1e;
+	--card-secondary: rgba(60, 60, 67, 0.62);
+	--card-separator: rgba(60, 60, 67, 0.14);
+	--card-fill: rgba(120, 120, 128, 0.14);
+	--card-segment-on: #ffffff;
+	--card-segment-on-text: #1c1c1e;
+	--card-accent: #b7791f;
+	--card-shadow: 0 8px 32px rgba(20, 30, 45, 0.18), 0 1px 4px rgba(20, 30, 45, 0.10);
+
+	position: fixed;
+	top: max(12px, env(safe-area-inset-top));
+	left: max(12px, env(safe-area-inset-left));
+	z-index: 10;
+	width: 300px;
+	max-width: calc(100vw - 24px);
+	box-sizing: border-box;
+	background: var(--card-bg);
+	color: var(--card-text);
+	-webkit-backdrop-filter: blur(20px) saturate(180%);
+	backdrop-filter: blur(20px) saturate(180%);
+	border: 0.5px solid var(--card-separator);
+	border-radius: 20px;
+	box-shadow: var(--card-shadow);
+	font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text",
+		"Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+	padding: 14px 16px 12px;
+	transition: width 0.25s ease, padding 0.25s ease, border-radius 0.25s ease,
+		background-color 0.25s ease, color 0.25s ease;
+}
+
+#card[data-theme="dark"] {
+	--card-bg: rgba(28, 30, 36, 0.72);
+	--card-text: #f5f5f7;
+	--card-secondary: rgba(235, 235, 245, 0.6);
+	--card-separator: rgba(235, 235, 245, 0.16);
+	--card-fill: rgba(120, 120, 128, 0.28);
+	--card-segment-on: rgba(235, 235, 245, 0.92);
+	--card-segment-on-text: #1c1c1e;
+	--card-accent: #ffd479;
+	--card-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* --- Header --- */
+
+#card .card-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+#card .card-title {
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	white-space: nowrap;
+}
+#card .card-edition {
+	font-size: 11px;
+	font-weight: 500;
+	color: var(--card-secondary);
+	white-space: nowrap;
+}
+#card .card-toggle {
+	margin-left: auto;
+	flex: none;
+	width: 28px;
+	height: 28px;
+	display: grid;
+	place-items: center;
+	border: 0;
+	border-radius: 50%;
+	background: var(--card-fill);
+	color: var(--card-secondary);
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+#card .card-toggle:hover {
+	color: var(--card-text);
+}
+#card .card-toggle svg {
+	width: 14px;
+	height: 14px;
+	transition: transform 0.25s ease;
+}
+
+/* --- Sections --- */
+
+#card .card-body {
+	margin-top: 10px;
+}
+#card .card-section + .card-section {
+	margin-top: 12px;
+	padding-top: 12px;
+	border-top: 0.5px solid var(--card-separator);
+}
+#card .card-label {
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--card-secondary);
+	margin-bottom: 6px;
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+}
+#card .card-label .card-value {
+	margin-left: auto;
+	font-size: 12px;
+	font-weight: 500;
+	letter-spacing: 0;
+	text-transform: none;
+	color: var(--card-text);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* --- Segmented controls --- */
+
+#card .segmented {
+	display: flex;
+	gap: 2px;
+	padding: 2px;
+	border-radius: 10px;
+	background: var(--card-fill);
+}
+#card .segmented + .segmented {
+	margin-top: 6px;
+}
+#card .segmented button {
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 32px;
+	padding: 5px 6px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--card-text);
+	font: inherit;
+	font-size: 12.5px;
+	font-weight: 500;
+	line-height: 1.25;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+	transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+#card .segmented button:hover {
+	background: rgba(120, 120, 128, 0.12);
+}
+#card .segmented button.on {
+	background: var(--card-segment-on);
+	color: var(--card-segment-on-text);
+	font-weight: 600;
+	box-shadow: 0 1px 4px rgba(20, 30, 45, 0.16), 0 0.5px 1px rgba(20, 30, 45, 0.1);
+}
+#card .segmented button:focus-visible,
+#card .card-toggle:focus-visible {
+	outline: 2px solid var(--card-accent);
+	outline-offset: 1px;
+}
+
+/* --- Concentration slider --- */
+
+#card .concrow {
+	display: flex;
+	align-items: center;
+}
+#conc-slider {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	-webkit-appearance: none;
+	appearance: none;
+	height: 28px;
+	background: transparent;
+	cursor: pointer;
+}
+#conc-slider::-webkit-slider-runnable-track {
+	height: 4px;
+	border-radius: 2px;
+	background: var(--card-fill);
+}
+#conc-slider::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 24px;
+	height: 24px;
+	margin-top: -10px;
+	border-radius: 50%;
+	background: #ffffff;
+	border: 0.5px solid rgba(60, 60, 67, 0.18);
+	box-shadow: 0 1px 5px rgba(20, 30, 45, 0.28);
+}
+#conc-slider::-moz-range-track {
+	height: 4px;
+	border-radius: 2px;
+	background: var(--card-fill);
+}
+#conc-slider::-moz-range-thumb {
+	width: 23px;
+	height: 23px;
+	border-radius: 50%;
+	background: #ffffff;
+	border: 0.5px solid rgba(60, 60, 67, 0.18);
+	box-shadow: 0 1px 5px rgba(20, 30, 45, 0.28);
+}
+#card .concticks {
+	display: flex;
+	justify-content: space-between;
+	margin-top: 1px;
+	font-size: 11px;
+	color: var(--card-secondary);
+	font-variant-numeric: tabular-nums;
+}
+#concnote {
+	margin-top: 6px;
+	font-size: 12px;
+	color: var(--card-secondary);
+	font-variant-numeric: tabular-nums;
+}
+#concnote:empty,
+#stylenote:empty {
+	display: none;
+}
+#stylenote {
+	margin-top: 6px;
+	font-size: 12px;
+	color: var(--card-accent);
+}
+
+/* --- Footer: about, links, attribution --- */
+
+#card .card-foot {
+	margin-top: 12px;
+	padding-top: 10px;
+	border-top: 0.5px solid var(--card-separator);
+	font-size: 11.5px;
+	line-height: 1.55;
+	color: var(--card-secondary);
+}
+#card .card-foot p {
+	margin: 0;
+}
+#card .card-foot p + p {
+	margin-top: 4px;
+}
+#card a {
+	color: var(--card-accent);
+	text-decoration: none;
+}
+#card a:hover {
+	text-decoration: underline;
+}
+#region-attribution {
+	margin-top: 4px;
+}
+
+/* --- Minimised: a pill with the title and the expand chevron --- */
+
+#card.minimized {
+	width: auto;
+	padding: 7px 8px 7px 16px;
+	border-radius: 999px;
+}
+#card.minimized .card-body,
+#card.minimized .card-edition {
+	display: none;
+}
+#card.minimized .card-toggle svg {
+	transform: rotate(180deg);
+}
+#card.minimized .card-title {
+	cursor: pointer;
+}
+
+@media (max-width: 480px) {
+	#card {
+		width: min(300px, calc(100vw - 24px));
+	}
+	#card .segmented button {
+		min-height: 38px;
+	}
+	#card .card-toggle {
+		width: 32px;
+		height: 32px;
+	}
+}

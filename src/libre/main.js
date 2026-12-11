@@ -63,6 +63,7 @@ import {
 import { buildLibreStyle } from "./style.js";
 import { buildNightskyStyle } from "./nightsky.js";
 import { shiftStyle } from "./shift-style.js";
+import { initCard } from "../card.js";
 import {
 	resolveRegion,
 	clearRegionFromUrl,
@@ -70,6 +71,7 @@ import {
 } from "../regions.js";
 
 let { region, area } = resolveRegion(location.search);
+initCard();
 
 // The attribution the styles carry: the region's data
 // attribution from the catalog, plus this reader's name.
@@ -205,8 +207,15 @@ const styleButtons = {
 };
 
 function markActiveStyle() {
-	for (const [name, btn] of Object.entries(styleButtons))
+	for (const [name, btn] of Object.entries(styleButtons)) {
 		btn?.classList.toggle("on", name === activeStyle);
+		btn?.setAttribute("aria-pressed", String(name === activeStyle));
+	}
+	// The card follows the map style, not the OS: dark glass
+	// over nightsky, light glass over the light style.
+	document
+		.getElementById("card")
+		?.setAttribute("data-theme", activeStyle === "nightsky" ? "dark" : "light");
 	const url = new URL(location.href);
 	if (activeStyle === "bvmapet") url.searchParams.delete("style");
 	else url.searchParams.set("style", activeStyle);
@@ -260,6 +269,7 @@ if (new URLSearchParams(location.search).get("style") === "nightsky")
 
 const concSlider = document.getElementById("conc-slider");
 const concNote = document.getElementById("concnote");
+const concValue = document.getElementById("concvalue");
 let lastRoundedShift = Math.round(effectiveShift());
 let appliedEffectiveShift = effectiveShift();
 let styleApplyQueued = false;
@@ -273,16 +283,17 @@ function shiftLabel(s) {
 
 function markConcentration() {
 	if (concSlider) concSlider.value = `${shift}`;
+	const label = shiftLabel(shift);
+	if (concValue)
+		concValue.textContent = `s = ${shift.toFixed(2)}${label ? `（${label}）` : ""}`;
 	if (concNote) {
-		const label = shiftLabel(shift);
 		const correction = latitudeCorrection(centreLatitude);
 		// Show the correction only where it amounts to
 		// something (at Sapporo it is 0 by construction).
-		const corrected =
+		concNote.textContent =
 			Math.abs(correction) >= 0.01
-				? ` · 緯度補正 ${correction >= 0 ? "+" : ""}${correction.toFixed(2)} → s_eff = ${effectiveShift().toFixed(2)}`
+				? `緯度補正 ${correction >= 0 ? "+" : ""}${correction.toFixed(2)} → s_eff = ${effectiveShift().toFixed(2)}`
 				: "";
-		concNote.textContent = `濃度 s = ${shift.toFixed(2)}${label ? `（${label}）` : ""}${corrected}`;
 	}
 	const url = new URL(location.href);
 	if (shift === DEFAULT_SHIFT) url.searchParams.delete("concentration");

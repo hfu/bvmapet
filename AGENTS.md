@@ -15,7 +15,11 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
   Build output; do not hand-edit. `docs/index.html` entry page,
   `docs/ortho/`, `docs/libre/`, `docs/sw.js`, `docs/bundle/`.
 - `index.html` (root), `ortho/index.html`, `libre/index.html` —
-  page sources. `src/main.js` ortho edition, `src/libre/main.js`
+  page sources. The control card shared by both editions is
+  `src/card.css` + `src/card.js` (glass panel, segmented
+  controls, minimisable to a pill, state in localStorage; the
+  card follows the map style — dark glass over nightsky — not
+  the OS). `src/main.js` ortho edition, `src/libre/main.js`
   libre edition, `src/bvmap-style.js` / `src/libre/style.js`
   hand-written styles, `src/libre/nightsky.js` the
   bvmap-koicha-nightsky style repointed at the adapter.
