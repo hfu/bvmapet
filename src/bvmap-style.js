@@ -37,6 +37,17 @@ export const bvmapStyle = {
 			filter: ["==", ["geometry-type"], "Polygon"],
 			paint: { "fill-color": "#e9ede3" },
 		},
+		// Terrain areas are land too: in the Syowa bundle
+		// AdmArea is only the ice/snow area and the exposed
+		// rock under the station is TpgphArea (see the libre
+		// style's bv-terrain note). Warm rock tint.
+		{
+			id: "bv-terrain",
+			type: "fill",
+			"source-layer": "TpgphArea",
+			filter: ["==", ["geometry-type"], "Polygon"],
+			paint: { "fill-color": "#e3ddcb" },
+		},
 		// Water areas (lakes, wide rivers, sea).
 		{
 			id: "bv-water",

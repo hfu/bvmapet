@@ -8,8 +8,9 @@
 //
 // Regions (src/regions.js, the catalog): Hokkaido (face 1;
 // Sapporo, Soya and Etorofu areas) and Syowa Station (face 8),
-// switchable in the card and
-// by ?region= (areas within a region by ?area=). Switching swaps
+// switchable in the card; ?region= / ?area= are shortcuts
+// that only choose the initial view and are then removed
+// from the URL (the #map= hash carries the view). Switching swaps
 // the adapter's archives (handler.setArchives), rebuilds the
 // styles with the region's attribution, and jumps instantly to the area's
 // initial view. The concentration slider and style switch work
@@ -64,7 +65,7 @@ import { buildNightskyStyle } from "./nightsky.js";
 import { shiftStyle } from "./shift-style.js";
 import {
 	resolveRegion,
-	markRegionInUrl,
+	clearRegionFromUrl,
 	buildRegionSwitcher,
 } from "../regions.js";
 
@@ -149,7 +150,13 @@ let warnedUnsupportedZoom = false;
 function shiftedActiveStyle() {
 	const base = baseStyles[activeStyle];
 	if (!base) return null;
-	const { style, report } = shiftStyle(base, effectiveShift());
+	// Size properties (line widths, text/icon sizes) take the
+	// reader's s only, without the latitude correction: Δ
+	// re-anchors content density, it must not inflate how
+	// wide a road is drawn (see shift-style.js).
+	const { style, report } = shiftStyle(base, effectiveShift(), {
+		sizeShift: shift,
+	});
 	if (report.unsupportedZoom > 0 && !warnedUnsupportedZoom) {
 		warnedUnsupportedZoom = true;
 		console.warn(
@@ -183,6 +190,9 @@ const map = new maplibregl.Map({
 // latitude correction's starting point from where the map
 // actually opened, not from the area.
 centreLatitude = map.getCenter().lat;
+// The ?region= / ?area= shortcut has done its work; the hash
+// carries the view from here.
+clearRegionFromUrl();
 map.addControl(new maplibregl.NavigationControl(), "top-right");
 map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
 
@@ -383,12 +393,10 @@ const regionSwitcher = buildRegionSwitcher(
 				if (style) map.setStyle(style, { diff: false });
 			}
 			map.jumpTo({ center: area.center, zoom: area.libreZoom });
-			markRegionInUrl(region, area);
 			regionSwitcher.update(region, area);
 		},
 	},
 );
 regionSwitcher.update(region, area);
-markRegionInUrl(region, area);
 
 export default map;

@@ -52,6 +52,25 @@ export async function buildNightskyStyle(tilesUrl, attribution) {
 			};
 		}
 	}
+	// Road widths without width attributes: the style's
+	// line-width expressions fall back to 3000 (the widest
+	// class, 19.5 m and up) when a road carries neither
+	// vt_width nor vt_rnkwidth. Koicha roads always carry
+	// them (measured 2026-12-12: 0 of 96/170/24 RdCL in
+	// Sapporo/Wakkanai/Shana centre tiles lack both), but
+	// the Syowa bundle's roads carry neither (5 of 5), so
+	// station tracks drew at motorway width. Rewrite that
+	// fallback to the expression's own 3–5.5 m class value:
+	// a road of unknown width is a narrow local road until
+	// proven otherwise. (The proper fix is vt_rnkwidth in
+	// the Syowa bake mapping; this keeps the published
+	// bundle readable meanwhile.)
+	for (const layer of style.layers ?? []) {
+		if (layer["source-layer"] !== "RdCL" || !layer.paint) continue;
+		for (const prop of ["line-width", "line-gap-width"])
+			if (layer.paint[prop] !== undefined)
+				layer.paint[prop] = narrowUnknownRoadWidth(layer.paint[prop]);
+	}
 	style.sources = {
 		bvmap: {
 			type: "vector",
@@ -67,3 +86,27 @@ export async function buildNightskyStyle(tilesUrl, attribution) {
 }
 
 export default buildNightskyStyle;
+
+// Rewrite ["case", ["has", "vt_rnkwidth"],
+//   ["match", ["get", "vt_rnkwidth"], ..., "3m-5.5m未満", X, ...],
+//   3000] to fall back to X instead of 3000, wherever it
+// appears inside a width expression. Anything else is
+// returned structurally unchanged.
+function narrowUnknownRoadWidth(x) {
+	if (!Array.isArray(x)) return x;
+	if (
+		x[0] === "case" &&
+		Array.isArray(x[1]) &&
+		x[1][0] === "has" &&
+		x[1][1] === "vt_rnkwidth" &&
+		Array.isArray(x[2]) &&
+		x[2][0] === "match" &&
+		x[3] === 3000
+	) {
+		const match = x[2];
+		for (let i = 2; i + 1 < match.length; i += 2)
+			if (match[i] === "3m-5.5m未満")
+				return ["case", x[1], match, match[i + 1]];
+	}
+	return x.map(narrowUnknownRoadWidth);
+}

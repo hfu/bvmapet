@@ -125,29 +125,45 @@ export function regionById(id) {
 	return REGIONS.find((r) => r.id === id) ?? null;
 }
 
-// Resolve ?region= / ?area= against the catalog. Unknown values
-// fall back to the default region and its first area, so a stale
-// or mistyped link still opens a map.
+// Resolve ?region= / ?area= against the catalog. These
+// parameters are shortcuts that only choose the initial view
+// (2026-12-12): once the initial position is decided they are
+// removed from the URL (clearRegionFromUrl below), and the
+// switcher buttons never write them — the hash carries the
+// view state from then on. An area named without its region
+// still resolves (?area=syowa), the retired ?region=sapporo
+// falls back to the hokkaido region's Sapporo area, and
+// unknown values fall back to the default region and its
+// first area, so a stale or mistyped link still opens a map.
 export function resolveRegion(search) {
 	const params = new URLSearchParams(search ?? "");
-	const region = regionById(params.get("region")) ?? REGIONS[0];
+	const wantedRegion = params.get("region");
+	const wantedArea = params.get("area");
+	let region = regionById(wantedRegion);
+	if (!region && wantedRegion === "sapporo") region = REGIONS[0];
+	if (!region && wantedArea)
+		region = REGIONS.find((r) => r.areas.some((a) => a.id === wantedArea));
+	region ??= REGIONS[0];
 	const area =
-		region.areas.find((a) => a.id === params.get("area")) ?? region.areas[0];
+		region.areas.find((a) => a.id === wantedArea) ??
+		(wantedRegion === "sapporo"
+			? region.areas.find((a) => a.id === "sapporo")
+			: null) ??
+		region.areas[0];
 	return { region, area };
 }
 
-// Write the current region/area into the URL (replaceState, so
-// the link is shareable without growing history). The default
-// region and a region's first area are omitted, matching how
-// ?style= and ?concentration= omit their defaults. The hash —
-// the editions' view state — is left untouched.
-export function markRegionInUrl(region, area) {
+// Remove the ?region= / ?area= shortcut parameters from the
+// URL once the initial view is decided (replaceState, so no
+// history entry). Everything else — ?style=,
+// ?concentration=, and the hash that carries the view — is
+// left untouched.
+export function clearRegionFromUrl() {
 	const url = new URL(location.href);
-	if (region.id === DEFAULT_REGION_ID) url.searchParams.delete("region");
-	else url.searchParams.set("region", region.id);
-	if (!area || area.id === region.areas[0].id)
-		url.searchParams.delete("area");
-	else url.searchParams.set("area", area.id);
+	if (!url.searchParams.has("region") && !url.searchParams.has("area"))
+		return;
+	url.searchParams.delete("region");
+	url.searchParams.delete("area");
 	history.replaceState(null, "", url);
 }
 

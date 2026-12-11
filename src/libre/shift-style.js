@@ -31,6 +31,21 @@
 // bvmap-koicha-nightsky, checked 2026-12-10: 179 ["zoom"] uses,
 // all interpolate/step inputs) have no such use.
 //
+// Size properties are the one exception the caller can make:
+// shiftStyle(style, s, { sizeShift }) evaluates display-size
+// properties (line widths, text/icon sizes, circle radii —
+// SIZE_PROPERTIES below) at Z + sizeShift instead of Z + s.
+// The libre edition passes s_eff as s and the reader's s as
+// sizeShift, so the latitude correction Δ = s_eff − s
+// re-anchors content density (which layers and features
+// appear) without inflating how wide a road is drawn: at
+// Syowa Station Δ ≈ +1.03 otherwise doubled every
+// ground-encoded line width on top of Mercator's own sec φ
+// magnification (measured 2026-12-12). Availability — layer
+// minzoom/maxzoom and zoom steps inside filters — always
+// takes s, so the lockstep above is untouched. At the
+// reference latitude Δ = 0 and the two shifts coincide.
+//
 // Sources are not touched: source minzoom/maxzoom bound tile
 // requests, not style evaluation, and keeping the source
 // definition byte-identical is what lets map.setStyle(...,
@@ -107,12 +122,27 @@ function shiftValue(x, d, report) {
 	return x;
 }
 
-// Shift a style's zoom dependence by s (evaluate at Z + s).
-// Returns { style, report } where report counts what was
-// rewritten: { layers, layerMinzoom, layerMaxzoom, interpolate,
-// step, legacyStops, unsupportedZoom }. The input style is not
-// mutated. s = 0 returns a clone unchanged.
-export function shiftStyle(style, s) {
+// Display-size properties: zoom dependence here sets how big
+// things are drawn, not what content appears.
+const SIZE_PROPERTIES = new Set([
+	"line-width",
+	"line-gap-width",
+	"line-offset",
+	"circle-radius",
+	"circle-stroke-width",
+	"text-size",
+	"icon-size",
+	"text-max-width",
+	"symbol-spacing",
+]);
+
+// Shift a style's zoom dependence by s (evaluate at Z + s),
+// with size properties optionally shifted by sizeShift
+// instead (see header). Returns { style, report } where
+// report counts what was rewritten: { layers, layerMinzoom,
+// layerMaxzoom, interpolate, step, legacyStops,
+// unsupportedZoom }. The input style is not mutated.
+export function shiftStyle(style, s, { sizeShift = s } = {}) {
 	const report = {
 		layers: 0,
 		layerMinzoom: 0,
@@ -123,11 +153,12 @@ export function shiftStyle(style, s) {
 		unsupportedZoom: 0,
 	};
 	const clone = structuredClone(style);
-	if (s === 0) {
+	if (s === 0 && sizeShift === 0) {
 		report.layers = clone.layers?.length ?? 0;
 		return { style: clone, report };
 	}
 	const d = -s;
+	const dSize = -sizeShift;
 	for (const layer of clone.layers ?? []) {
 		report.layers++;
 		if (typeof layer.minzoom === "number") {
@@ -138,9 +169,16 @@ export function shiftStyle(style, s) {
 			layer.maxzoom += d;
 			report.layerMaxzoom++;
 		}
-		for (const key of ["filter", "layout", "paint"]) {
-			if (layer[key] !== undefined)
-				layer[key] = shiftValue(layer[key], d, report);
+		if (layer.filter !== undefined)
+			layer.filter = shiftValue(layer.filter, d, report);
+		for (const key of ["layout", "paint"]) {
+			if (layer[key] === undefined) continue;
+			for (const [prop, value] of Object.entries(layer[key]))
+				layer[key][prop] = shiftValue(
+					value,
+					SIZE_PROPERTIES.has(prop) ? dSize : d,
+					report,
+				);
 		}
 	}
 	// Top-level transition/sky/light etc. carry no zoom

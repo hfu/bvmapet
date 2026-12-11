@@ -114,7 +114,21 @@ Station** (standard s = −1 there reads one order finer,
 s_eff ≈ 0) and about **−0.45 at the equator**. Both sides
 take s_eff, never s alone, so the simultaneous shift — and
 the headroom argument above — is untouched; the correction
-only re-anchors what "standard" means as the map moves. The
+only re-anchors what "standard" means as the map moves.
+
+One carve-out (2026-12-12): display-size properties — line
+widths, text/icon sizes, circle radii — are evaluated at
+Z + s, without Δ. Δ re-anchors how much content a screenful
+carries; it is not a licence to draw every road wider.
+Nightsky's road widths encode ground width, so at Syowa the
++1.03 alone doubled them on top of Mercator's sec φ
+magnification, and the Syowa roads' missing vt_width /
+vt_rnkwidth attributes additionally fell back to the
+style's widest class (the libre edition now rewrites that
+fallback to the 3–5.5 m class). Availability — layer
+minzoom/maxzoom, zoom steps in filters — still takes
+s_eff, so the lockstep is untouched, and at Sapporo Δ = 0
+makes the carve-out a no-op. The
 slider and `?concentration=` still speak in the reader's s;
 the card shows the correction and s_eff where Δ amounts to
 anything. Panning recomputes Δ continuously but applies it

@@ -6,8 +6,9 @@
 // bvmap-koicha orders 11-14; Sapporo, Soya and Etorofu areas in
 // one bundle) and Syowa Station (face 8, GSI Antarctic topographic
 // vector data mapped to the bvmap schema; syowa.md), switchable
-// in the card and by ?region= (areas within a region by
-// ?area=). The engine's catalog (bundle/index.json) already
+// in the card; ?region= / ?area= are shortcuts that only
+// choose the initial view and are then removed from the URL
+// (the hash carries the view). The engine's catalog (bundle/index.json) already
 // lists every face, so a region switch here is an instant camera jump
 // plus the card's attribution; the engine reads whichever face
 // the view covers. One caveat: the attribution handed to the
@@ -34,7 +35,7 @@ import { createGlobe } from "@ortho-earth/globe";
 import { bvmapStyle } from "./bvmap-style.js";
 import {
 	resolveRegion,
-	markRegionInUrl,
+	clearRegionFromUrl,
 	buildRegionSwitcher,
 } from "./regions.js";
 
@@ -145,7 +146,6 @@ map.on("load", () => boot?.done());
 const attributionEl = document.getElementById("region-attribution");
 function markRegion() {
 	if (attributionEl) attributionEl.innerHTML = regionAttribution();
-	markRegionInUrl(region, area);
 	regionSwitcher.update(region, area);
 }
 
@@ -161,5 +161,8 @@ const regionSwitcher = buildRegionSwitcher(
 	},
 );
 markRegion();
+// The ?region= / ?area= shortcut has done its work; the hash
+// carries the view from here.
+clearRegionFromUrl();
 
 export default map;

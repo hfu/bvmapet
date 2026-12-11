@@ -26,7 +26,10 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
   hold several bundles (faces) and several areas (the planned
   hokkaido region: one bundle, Sapporo/Soya/Etorofu areas,
   which replaced the sapporo region 2026-12-11).
-  `?region=` / `?area=` select; the switcher UI is built from
+  `?region=` / `?area=` are initial-view shortcuts, removed
+  from the URL once the view is decided (the hash carries it
+  from then on; the switcher never writes them); the
+  switcher UI is built from
   the catalog. `scripts/build.mjs` fails the build if the
   catalog and `public/bundle/index.json` (the ortho engine's
   catalog contract) disagree on face/file/URL.
@@ -186,7 +189,10 @@ concentration stays constant as the map moves. s_eff is
 applied to data and style together: the adapter serves
 `order = round(Z − 2 + s_eff)` and the style's zoom
 dependence is evaluated at Z + s_eff
-(`src/libre/shift-style.js`), so style expectation and data
+(`src/libre/shift-style.js`) — except display-size
+properties (line widths, text/icon sizes), which take the
+reader's s alone so Δ does not inflate drawn widths — so
+style expectation and data
 content level stay in lockstep and layer-availability gaps
 (e.g. RdEdg at standard) cannot open. Panning recomputes Δ
 but reloads tiles only when round(s_eff) crosses a

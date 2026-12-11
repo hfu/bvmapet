@@ -21,7 +21,7 @@
 // its CJK ranges are empty). The adapter does carry Anno points
 // through into the tiles, so labels can be added once glyphs are
 // sorted out. PwrTrnsmL, RdCompt, SpcfArea, StrctArea, StrctLine,
-// TpgphLine, WRltLine and AdmArea are unstyled here too, as in the
+// TpgphLine and WRltLine are unstyled here too, as in the
 // ortho edition, and are therefore not drawn.
 
 const zw = (...stops) => ["interpolate", ["linear"], ["zoom"], ...stops.flat()];
@@ -57,6 +57,21 @@ export function buildLibreStyle(tilesUrl, attribution) {
 				"source-layer": "AdmArea",
 				filter: ["==", ["geometry-type"], "Polygon"],
 				paint: { "fill-color": "#e9ede3" },
+			},
+			// Terrain areas are land too. In the Syowa bundle
+			// AdmArea is only the ice/snow area (vt_code 1104)
+			// and the exposed rock the station stands on is
+			// TpgphArea (7402) — measured 2026-12-12, the
+			// station tile is ~24% AdmArea and ~79% TpgphArea,
+			// so without this fill the station rendered as
+			// sea. A warm rock tint keeps rock and ice apart.
+			{
+				id: "bv-terrain",
+				type: "fill",
+				source: "bvmapet",
+				"source-layer": "TpgphArea",
+				filter: ["==", ["geometry-type"], "Polygon"],
+				paint: { "fill-color": "#e3ddcb" },
 			},
 			// Water areas (lakes, wide rivers, sea).
 			{
