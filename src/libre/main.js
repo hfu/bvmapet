@@ -1,65 +1,11 @@
-// bvmapet — bvmap in EqualTiles, libre edition (docs/libre/).
-//
-// The same bundles the ortho edition reads, served to MapLibre
-// GL JS through the hpx-source protocol adapter
-// (src/hpx-source/): the adapter reprojects HEALPix cells into
-// Web-Mercator z/x/y vector tiles on the fly. The bundle stays
-// the canonical product; this page is a second reader of it.
-//
-// Regions (src/regions.js, the catalog): Hokkaido (face 1;
-// Sapporo, Soya and Etorofu areas) and Syowa Station (face 8),
-// switchable in the card; ?region= / ?area= are shortcuts
-// that only choose the initial view and are then removed
-// from the URL (the #map= hash carries the view). Switching swaps
-// the adapter's archives (handler.setArchives), rebuilds the
-// styles with the region's attribution, and jumps instantly to the area's
-// initial view. The concentration slider and style switch work
-// in every region; all regions share the bvmap schema, so the
-// same styles draw them.
-//
-// Delivery: the archive is hosted on stars (the owner's
-// Raspberry Pi) at depot.optgeo.org since 2026-12-11, and this
-// edition reads that URL directly (Range + CORS). No service
-// worker is involved here; the worker at the site root exists
-// only to proxy the ortho edition's archive requests to depot,
-// because that engine's catalog contract cannot name an
-// absolute URL (see public/sw.js).
-//
-// Two styles, switchable in the card and by ?style=:
-//   - "bvmapet" (default): the hand-written style in ./style.js.
-//   - "nightsky": dwg7's bvmap-koicha-nightsky, fetched from
-//     stars.optgeo.org with its source repointed at the adapter
-//     (./nightsky.js). Its glyphs endpoint serves the CJK ranges,
-//     so the Anno place-name labels render under this style.
-//
-// The concentration （濃度） — how many EqualTiles cells are
-// loaded for a screenful, i.e. how strong the map is brewed —
-// is a real-valued shift s in [-2, 0], adjustable by the card's
-// slider and by ?concentration=; see ../../concentration.md.
-// The adapter serves order = round(Z - 2 + s_eff), so the data
-// content level is koicha z = Z + s_eff (rounded). The style is
-// shifted by the same s_eff (./shift-style.js: zoom dependence
-// evaluated at Z + s_eff), so what the style asks for always
-// matches the content level the data carries — the shift is
-// applied to both together, not absorbed by headroom in the
-// style. Default s = -1, the house strength （標準）.
-//
-// s is tuned at Sapporo's latitude. s_eff adds a latitude
-// correction, Δ(φ) = log2(cos φ0 / cos φ) for map-centre
-// latitude φ, so the felt concentration stays constant when
-// the map moves to Syowa Station (Δ ≈ +1.03) or the equator
-// (Δ ≈ -0.45): Mercator magnifies the ground by sec φ, HEALPix
-// cells do not grow. Data and style both take s_eff, never s
-// alone, so the lockstep above is preserved.
-
+// bvmapet libre uses maplibre-gl-equaltiles for reprojection. Region
+// selection, the continuous concentration shift and style evaluation
+// belong to this app. See concentration.md for the order correspondence.
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import {
-	registerHpxProtocol,
-	concentrationShift,
-	latitudeCorrection,
-	DEFAULT_SHIFT,
-} from "../hpx-source/index.js";
+import { concentrationShift, latitudeCorrection, DEFAULT_SHIFT } from "../concentration.js";
+import { prepareDelivery } from "../tile-delivery.js";
+import { createEqualTilesReader } from "./equaltiles.js";
 import { buildLibreStyle } from "./style.js";
 import { buildNightskyStyle } from "./nightsky.js";
 import { shiftStyle } from "./shift-style.js";
@@ -70,6 +16,7 @@ import {
 	buildRegionSwitcher,
 } from "../regions.js";
 
+const initialSearch = new URLSearchParams(location.search);
 let { region, area } = resolveRegion(location.search);
 initCard();
 
@@ -115,23 +62,17 @@ function effectiveShift() {
 	return shift + latitudeCorrection(centreLatitude);
 }
 
-// The adapter: order = round(Z - 2 + s_eff), clamped to the
-// region's order range, converted cells cached per cell
-// (see src/hpx-source/). The archives come from the catalog;
-// a region switch replaces them through setArchives().
-const { url: tilesUrl, handler: hpxHandler } = registerHpxProtocol(maplibregl, {
-	archives: region.bundles.map((b) => ({ face: b.face, archive: b.url })),
-	minOrder: region.minOrder,
-	maxOrder: region.maxOrder,
-	shift: effectiveShift(),
-});
+const deliveryReady = await prepareDelivery();
+const reader = createEqualTilesReader(maplibregl);
+reader.setOrder(region, effectiveShift(), centreLatitude);
+const minimumZoom = () => region.libreMinZoom ?? 12;
 
 // Base (unshifted, s_eff = 0) styles. What the map shows is
 // always shiftStyle(base, effectiveShift()); the base is kept
 // so each slider move transforms from the original, never
 // cumulatively.
 const baseStyles = {
-	bvmapet: buildLibreStyle(tilesUrl, regionAttribution()),
+	bvmapet: buildLibreStyle(reader.sourceUrl(region), regionAttribution(), minimumZoom()),
 	nightsky: null, // fetched on first use, then cached
 };
 // The nightsky style's own published attribution, kept so a
@@ -140,10 +81,12 @@ const baseStyles = {
 let nightskyOwnAttribution = null;
 
 function refreshStyleAttributions() {
-	baseStyles.bvmapet = buildLibreStyle(tilesUrl, regionAttribution());
+	baseStyles.bvmapet = buildLibreStyle(reader.sourceUrl(region), regionAttribution(), minimumZoom());
 	if (baseStyles.nightsky) {
-		baseStyles.nightsky.sources.bvmap.attribution =
-			region.nightskyAttribution ?? nightskyOwnAttribution;
+		const source = baseStyles.nightsky.sources.bvmap;
+		source.url = reader.sourceUrl(region);
+		source.minzoom = minimumZoom();
+		source.attribution = region.nightskyAttribution ?? nightskyOwnAttribution;
 	}
 }
 let activeStyle = "bvmapet";
@@ -159,6 +102,15 @@ function shiftedActiveStyle() {
 	const { style, report } = shiftStyle(base, effectiveShift(), {
 		sizeShift: shift,
 	});
+	if (activeStyle === "nightsky") {
+		const water = style.layers.find((layer) => layer.id === "bvmap-水域");
+		const background = style.layers.find((layer) => layer.type === "background");
+		if (water && background) {
+			background.paint["background-color"] = water.paint["fill-color"];
+			water.paint["fill-opacity"] = 1;
+			delete water.maxzoom;
+		}
+	}
 	if (report.unsupportedZoom > 0 && !warnedUnsupportedZoom) {
 		warnedUnsupportedZoom = true;
 		console.warn(
@@ -168,13 +120,10 @@ function shiftedActiveStyle() {
 	return style;
 }
 
-// Apply the current shift to the active style. The source
-// definition is untouched by shiftStyle, so the style diff
-// updates layers (paint/layout/filter/minzoom/maxzoom) without
-// removing or re-adding the source: loaded tiles are kept.
-function applyShiftedStyle() {
+// A new order needs new requests even when the source URL is unchanged.
+function applyShiftedStyle(reloadSource = false) {
 	const style = shiftedActiveStyle();
-	if (style) map.setStyle(style, { diff: true });
+	if (style) map.setStyle(style, { diff: !reloadSource });
 }
 
 const map = new maplibregl.Map({
@@ -182,7 +131,7 @@ const map = new maplibregl.Map({
 	style: shiftedActiveStyle(),
 	center: area.center,
 	zoom: area.libreZoom,
-	minZoom: 12,
+	minZoom: minimumZoom(),
 	maxZoom: 18,
 	hash: "map", // #map=zoom/lat/lng; a hash in the URL wins over ?area=
 	attributionControl: { compact: true },
@@ -192,6 +141,8 @@ const map = new maplibregl.Map({
 // latitude correction's starting point from where the map
 // actually opened, not from the area.
 centreLatitude = map.getCenter().lat;
+reader.setOrder(region, effectiveShift(), centreLatitude);
+applyShiftedStyle(true);
 // The ?region= / ?area= shortcut has done its work; the hash
 // carries the view from here.
 clearRegionFromUrl();
@@ -201,6 +152,8 @@ map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
 // --- Style switching (card buttons + ?style=) ---
 
 const styleNote = document.getElementById("stylenote");
+if (!deliveryReady && styleNote)
+	styleNote.textContent = "The tile delivery worker is unavailable. Reload the page to try again.";
 const styleButtons = {
 	bvmapet: document.getElementById("style-bvmapet"),
 	nightsky: document.getElementById("style-nightsky"),
@@ -228,8 +181,9 @@ async function switchStyle(name) {
 		if (styleNote) styleNote.textContent = "loading nightsky style…";
 		try {
 			baseStyles.nightsky = await buildNightskyStyle(
-				tilesUrl,
+				reader.sourceUrl(region),
 				regionAttribution(),
+				minimumZoom(),
 			);
 			nightskyOwnAttribution =
 				baseStyles.nightsky.sources.bvmap.attribution;
@@ -243,7 +197,7 @@ async function switchStyle(name) {
 		}
 	}
 	activeStyle = name;
-	if (styleNote) styleNote.textContent = "";
+	if (styleNote && deliveryReady) styleNote.textContent = "";
 	applyShiftedStyle();
 	markActiveStyle();
 }
@@ -252,7 +206,7 @@ for (const [name, btn] of Object.entries(styleButtons))
 	btn?.addEventListener("click", () => switchStyle(name));
 markActiveStyle();
 
-if (new URLSearchParams(location.search).get("style") === "nightsky")
+if (initialSearch.get("style") === "nightsky")
 	switchStyle("nightsky");
 
 // --- Concentration （濃度） slider (card + ?concentration=) ---
@@ -301,36 +255,29 @@ function markConcentration() {
 	history.replaceState(null, "", url);
 }
 
-function reloadActiveSource() {
-	const sourceId = activeStyle === "nightsky" ? "bvmap" : "bvmapet";
-	const src = map.getSource(sourceId);
-	if (!src) return;
-	if (typeof src.setTiles === "function") src.setTiles([tilesUrl]);
-	else if (typeof src.setUrl === "function") src.setUrl(tilesUrl);
-}
-
-function queueStyleApply() {
+let reloadQueued = false;
+function queueStyleApply(reloadSource) {
+	reloadQueued ||= reloadSource;
 	if (styleApplyQueued) return;
 	styleApplyQueued = true;
 	requestAnimationFrame(() => {
 		styleApplyQueued = false;
-		applyShiftedStyle();
+		const rebuild = reloadQueued;
+		reloadQueued = false;
+		applyShiftedStyle(rebuild);
 	});
 }
 
-// Push the current s_eff to both sides together: the adapter
-// (data order) and, through queueStyleApply, the style zoom
-// evaluation. Tiles reload only when round(s_eff) crosses a
-// half-integer, the only change orderFor() can see.
 function applyEffectiveShift() {
 	const eff = effectiveShift();
-	hpxHandler.setShift(eff);
-	if (Math.round(eff) !== lastRoundedShift) {
-		lastRoundedShift = Math.round(eff);
-		reloadActiveSource();
+	const nextRoundedShift = Math.round(eff);
+	const orderChanged = nextRoundedShift !== lastRoundedShift;
+	if (orderChanged) {
+		reader.setOrder(region, eff, centreLatitude);
+		lastRoundedShift = nextRoundedShift;
 	}
 	appliedEffectiveShift = eff;
-	queueStyleApply();
+	queueStyleApply(orderChanged);
 	markConcentration();
 }
 
@@ -372,12 +319,8 @@ map.on("moveend", () => {
 
 // --- Region switching (card buttons + ?region= / ?area=) ---
 //
-// A region switch swaps the adapter's archives and the styles'
-// attribution, then jumps instantly to the area's initial view. The style
-// is reset without diff so the source (and its attribution in
-// the attribution control) is rebuilt and tiles are re-requested
-// from the new bundle; concentration and the active style carry
-// over. An area switch within a region only moves the camera.
+// Keep the selected style and concentration when switching areas.
+// The new view may select another order even within the same bundle.
 
 const regionSwitcher = buildRegionSwitcher(
 	document.getElementById("region-switcher"),
@@ -386,24 +329,19 @@ const regionSwitcher = buildRegionSwitcher(
 			const sameRegion = nextRegion.id === region.id;
 			region = nextRegion;
 			area = nextArea;
-			// The destination's latitude sets the correction
-			// from the start (the jumpTo move events
-			// then confirm it).
-			centreLatitude = area.center[1];
-			hpxHandler.setShift(effectiveShift());
-			lastRoundedShift = Math.round(effectiveShift());
-			appliedEffectiveShift = effectiveShift();
-			markConcentration();
+			const view = { center: area.center, zoom: area.libreZoom };
 			if (!sameRegion) {
-				hpxHandler.setArchives(
-					region.bundles.map((b) => ({ face: b.face, archive: b.url })),
-					{ minOrder: region.minOrder, maxOrder: region.maxOrder },
-				);
 				refreshStyleAttributions();
-				const style = shiftedActiveStyle();
-				if (style) map.setStyle(style, { diff: false });
+				map.setMinZoom(minimumZoom());
 			}
-			map.jumpTo({ center: area.center, zoom: area.libreZoom });
+			map.jumpTo(view);
+			centreLatitude = map.getCenter().lat;
+			const eff = effectiveShift();
+			reader.setOrder(region, eff, centreLatitude);
+			lastRoundedShift = Math.round(eff);
+			appliedEffectiveShift = eff;
+			markConcentration();
+			applyShiftedStyle(true);
 			regionSwitcher.update(region, area);
 		},
 	},

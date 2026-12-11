@@ -1,0 +1,44 @@
+{
+  "layers": [
+    "WA",
+    "AdmArea",
+    "Anno",
+    "Cntr",
+    "Cstline",
+    "RdCL",
+    "TpgphArea",
+    "AdmBdry",
+    "BldA",
+    "RvrCL",
+    "SpcfArea",
+    "TpgphLine",
+    "WStrL",
+    "PwrTrnsmL",
+    "WStrA",
+    "RailCL",
+    "StrctArea",
+    "StrctLine",
+    "RdCompt",
+    "RdEdg",
+    "WL",
+    "WRltLine",
+    "RailTrCL",
+    "Isbt"
+  ],
+  "minOrder": 11,
+  "maxOrder": 14,
+  "extent": 4096,
+  "healpix": {
+    "scheme": "healpix-face",
+    "tileY": "up"
+  },
+  "format": "mvt",
+  "faces": [
+    {
+      "face": 8,
+      "file": "equaltiles-syowa-face8.pmtiles",
+      "tiles": 108,
+      "bytes": 1626978
+    }
+  ]
+}

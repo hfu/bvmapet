@@ -32,7 +32,7 @@
 export const NIGHTSKY_STYLE_URL =
 	"https://stars.optgeo.org/style/bvmap-koicha-nightsky";
 
-export async function buildNightskyStyle(tilesUrl, attribution) {
+export async function buildNightskyStyle(url, attribution, minzoom) {
 	const res = await fetch(NIGHTSKY_STYLE_URL);
 	if (!res.ok)
 		throw new Error(`nightsky style fetch failed: HTTP ${res.status}`);
@@ -74,8 +74,8 @@ export async function buildNightskyStyle(tilesUrl, attribution) {
 	style.sources = {
 		bvmap: {
 			type: "vector",
-			tiles: [tilesUrl],
-			minzoom: 12,
+			url,
+			minzoom,
 			maxzoom: 18,
 			// Keep the style's own attribution (it also covers the
 			// sprite icons, which still come from stars).

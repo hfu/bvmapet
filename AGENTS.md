@@ -37,17 +37,14 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
   the catalog. `scripts/build.mjs` fails the build if the
   catalog and `public/bundle/index.json` (the ortho engine's
   catalog contract) disagree on face/file/URL.
-- `src/hpx-source/` — the MapLibre protocol adapter (cover,
-  convert, encode, concentration shift). Independent module;
-  keep it extractable. Since 2026-12-11 its HEALPix math
-  (`healpix.js`) and MVT decoder (`decode.js`) are implemented
-  in-repo; it must not regain an `@ortho-earth/*` dependency
-  (the libre edition is the independent second reader). `src/libre/shift-style.js` shifts a
-  style's zoom dependence by the same concentration shift.
+- `src/libre/equaltiles.js` configures `maplibre-gl-equaltiles`.
+  The editorial shift and latitude correction are in `src/concentration.js`;
+  `src/libre/shift-style.js` applies the same shift to the style.
+  `src/hpx-source/` is the reference reader.
 - `public/bundle/` — the bundle catalog (`index.json`) for the
   ortho engine, plus the unreferenced base64 parts from the
   pre-depot delivery (see Delivery). `public/sw.js` — the
-  delivery service worker (depot proxy for the ortho edition).
+  delivery service worker (depot proxy for both editions).
   The build copies both into `docs/`.
 - `scripts/build.mjs` — `npm run build` builds both editions and
   assembles `docs/`.
@@ -114,18 +111,10 @@ The archives are hosted on stars, the owner's Raspberry Pi:
 206 with CORS `*`. Decision record and update rules:
 [delivery.md](delivery.md).
 
-- The **libre edition** reads the depot URLs directly (from
-  `src/regions.js`; the adapter swaps archives on region
-  switch). No service worker.
-- The **ortho edition** cannot: the engine's catalog contract
-  (`createHpxVtSource`) fetches `<base>/index.json` then
-  `<base>/<file>` with a bare filename, so an absolute depot URL
-  cannot be expressed. The catalog therefore stays on the site
-  (`public/bundle/index.json`, faces 1 and 8), and `sw.js`
-  (site-root scope) proxies the archive requests it names to
-  depot, passing the Range header through. That proxy is the
-  worker's only job; retire it if the engine ever accepts
-  absolute archive URLs.
+- Both editions resolve archives via site-local indexes and the
+  shared `sw.js` Range proxy. Ortho uses `public/bundle/index.json`;
+  libre uses `public/bundle/<region>/index.json` and the upstream
+  reader. Keep the face filenames and order ranges in sync.
 - **Update rule**: never replace an archive under the same name
   (depot allows up to 4 h of cache; mixed old/new Ranges would
   corrupt reads). Publish changed content under a versioned
@@ -187,7 +176,7 @@ a real-valued shift s in [−2, 0] (default −1 標準， presets
 Sapporo's latitude and corrected for the map-centre latitude
 φ before use: the effective shift is
 `s_eff = s + log2(cos φ0 / cos φ)` with φ0 = 43.0686°
-(`latitudeCorrection()` in `src/hpx-source/index.js`; Δ ≈
+(`latitudeCorrection()` in `src/concentration.js`; Δ ≈
 +1.03 at Syowa Station, −0.45 at the equator), so the felt
 concentration stays constant as the map moves. s_eff is
 applied to data and style together: the adapter serves

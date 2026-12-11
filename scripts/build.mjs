@@ -24,6 +24,15 @@ import { REGIONS } from "../src/regions.js";
 	const key = (b) => `${b.face} ${b.file} ${b.url}`;
 	const fromRegions = REGIONS.flatMap((r) => r.bundles).map(key).sort();
 	const fromEngine = engine.faces.map(key).sort();
+	for (const region of REGIONS) {
+		const index = JSON.parse(readFileSync(`public/bundle/${region.id}/index.json`, "utf8"));
+		const files = (bundles) => bundles.map((b) => `${b.face} ${b.file}`).sort();
+		if (JSON.stringify(files(index.faces)) !== JSON.stringify(files(region.bundles))
+			|| index.minOrder !== region.minOrder || index.maxOrder !== region.maxOrder) {
+			throw new Error(`libre bundle index disagrees with regions.js for ${region.id}`);
+		}
+	}
+
 	if (JSON.stringify(fromRegions) !== JSON.stringify(fromEngine)) {
 		console.error("regions.js and public/bundle/index.json disagree:");
 		console.error("  regions.js:", fromRegions);

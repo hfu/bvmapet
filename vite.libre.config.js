@@ -11,6 +11,8 @@ export default defineConfig(({ command }) => ({
 	base: "./",
 	publicDir: command === "serve" ? "../public" : false,
 	worker: { format: "es" },
+	// The v6 module locates its worker relative to its own URL.
+	optimizeDeps: { exclude: ["maplibre-gl"] },
 	build: {
 		target: "es2022",
 		outDir: "../docs/libre",

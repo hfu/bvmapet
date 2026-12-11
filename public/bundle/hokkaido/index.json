@@ -1,0 +1,96 @@
+{
+  "layers": [
+    "WA",
+    "AdmArea",
+    "Anno",
+    "Cntr",
+    "Cstline",
+    "RdCL",
+    "TpgphArea",
+    "AdmBdry",
+    "BldA",
+    "RvrCL",
+    "SpcfArea",
+    "TpgphLine",
+    "WStrL",
+    "PwrTrnsmL",
+    "WStrA",
+    "RailCL",
+    "StrctArea",
+    "StrctLine",
+    "RdCompt",
+    "RdEdg",
+    "WL",
+    "WRltLine",
+    "RailTrCL",
+    "Isbt"
+  ],
+  "minOrder": 11,
+  "maxOrder": 14,
+  "extent": 4096,
+  "healpix": {
+    "scheme": "healpix-face",
+    "tileY": "up"
+  },
+  "format": "mvt",
+  "faces": [
+    {
+      "face": 1,
+      "file": "equaltiles-hokkaido-face1.pmtiles",
+      "tiles": 48655,
+      "bytes": 86873668,
+      "boxes": [
+        [
+          141.28925,
+          43.02363,
+          141.41235,
+          43.11357
+        ],
+        [
+          141.58,
+          45.36,
+          141.98,
+          45.55
+        ],
+        [
+          141.1,
+          45.05,
+          141.38,
+          45.27
+        ],
+        [
+          140.98,
+          45.25,
+          141.1,
+          45.48
+        ],
+        [
+          146.8,
+          44.42,
+          147.25,
+          44.9
+        ],
+        [
+          147.1,
+          44.8,
+          147.7,
+          45.2
+        ],
+        [
+          147.55,
+          45.1,
+          148.15,
+          45.42
+        ],
+        [
+          148,
+          45.32,
+          148.78,
+          45.58
+        ]
+      ],
+      "emptyCellsWritten": false,
+      "sha256": "b1722d0a4d343e77fc42b37ffccbe406aaa8913aa4f1d2108d1b6608a4cc4b8c"
+    }
+  ]
+}

@@ -46,6 +46,7 @@ export const REGIONS = [
 		],
 		minOrder: 11,
 		maxOrder: 14,
+		libreMinZoom: 10,
 		areas: [
 			{
 				id: "sapporo",

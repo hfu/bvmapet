@@ -48,21 +48,13 @@ editions switch regions in the card and by `?region=` (areas by
   Overzoom: past order 14 the engine falls back to the parent
   cell, so the map does not disappear when zoomed in.
 - **libre edition** — <https://hfu.github.io/bvmapet/libre/>
-  The same bundles read by [MapLibre GL JS](https://maplibre.org/),
-  through the **hpx-source protocol adapter** (`src/hpx-source/`):
-  a MapLibre `addProtocol` handler that reprojects the HEALPix
-  cells into Web-Mercator z/x/y vector tiles on the fly
-  (order = round(Z − 2 + s) for the concentration shift s,
-  clamped to 11–14, with the style shifted by the same s;
-  decoded + converted cells are cached per cell). The
-  adapter's HEALPix math and MVT decoder are implemented in
-  this repository, so the libre edition is an independent
-  second reader with no ortho-earth dependency. Two styles:
-  the hand-written style in `src/libre/style.js`, and dwg7's
-  **bvmap-koicha-nightsky** fetched from stars.optgeo.org with
-  its source repointed at the adapter — its glyph endpoint
-  serves the CJK ranges, so the Japanese place-name labels
-  (Anno) render under that style.
+  [MapLibre GL JS](https://maplibre.org/) uses
+  [maplibre-gl-equaltiles](https://github.com/yuiseki/maplibre-gl-equaltiles)
+  to reproject the bundles into Web Mercator. The site supplies the region
+  and concentration settings, including the simultaneous style shift.
+  The hand-written bvmapet style and dwg7's **bvmap-koicha-nightsky**
+  are both available, with Japanese glyphs and sprites for nightsky
+  served by stars.optgeo.org.
 
 ## Concentration （濃度）
 
@@ -99,12 +91,10 @@ bundle of [syowa.md](syowa.md)), each with a
 `<name>.manifest.json` beside it. Depot answers HTTP Range with
 CORS, so both readers fetch only the cells they draw.
 
-The libre edition reads the depot URL directly. The ortho
-engine's catalog contract fetches `<base>/index.json` and then a
-bare filename under the same base, so it cannot name the depot
-URL: the catalog stays on this site (`docs/bundle/index.json`)
-and `sw.js` (a service worker at the site root) proxies the
-archive requests it names to depot. Before 2026-12-11 the
+Both editions read site-local indexes. Ortho reads
+`docs/bundle/index.json`; libre reads a separate index for each
+region under `docs/bundle/`. The site-scoped `sw.js` forwards
+archive Range requests to depot. Before 2026-12-11 the
 archive travelled as base64 text parts reassembled by that
 worker, because this repository's push path carries UTF-8 text
 only; the parts remain in the repository, unreferenced, because
@@ -118,8 +108,15 @@ Sources: `index.html` at the root is the entry page; `ortho/` and
 (the adapter is `src/hpx-source/`, with its own README).
 Agents working here: see [AGENTS.md](AGENTS.md).
 
+The local migration candidate uses the adjacent
+`maplibre-gl-equaltiles` checkout on `bvmapet/site-preview-latest` at
+`357ce2e`. Its build includes the runtime order offset and stitching
+changes. Build that package before installing bvmapet.
+
 ```sh
-npm install
+npm --prefix ../maplibre-gl-equaltiles ci
+npm --prefix ../maplibre-gl-equaltiles run build
+npm ci
 npm run build   # builds both editions and assembles docs/
 npm run dev     # ortho edition, local development server
 npm run dev:libre

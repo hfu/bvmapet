@@ -26,15 +26,15 @@
 
 const zw = (...stops) => ["interpolate", ["linear"], ["zoom"], ...stops.flat()];
 
-export function buildLibreStyle(tilesUrl, attribution) {
+export function buildLibreStyle(url, attribution, minzoom) {
 	return {
 		version: 8,
 		name: "bvmapet libre",
 		sources: {
 			bvmapet: {
 				type: "vector",
-				tiles: [tilesUrl],
-				minzoom: 12,
+				url,
+				minzoom,
 				maxzoom: 18,
 				attribution,
 			},
