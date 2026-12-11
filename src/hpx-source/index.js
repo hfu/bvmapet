@@ -85,11 +85,16 @@ function toArrayBuffer(u8) {
 }
 
 // Options:
-//   archive       URL of the face archive (face1.pmtiles), or a
-//                 PMTiles instance (used by tests).
-//   face          Which HEALPix face the archive holds (the bundle
-//                 format is one archive per face). Cells of other
-//                 faces are treated as absent. Default 1.
+//   archives      The bundle's face archives: an array of
+//                 { face, archive }, where archive is a URL or a
+//                 PMTiles instance (used by tests). One archive
+//                 per HEALPix face; cells are dispatched to the
+//                 archive of their face, and cells of faces with
+//                 no archive are treated as absent. Can be
+//                 replaced live through setArchives() — that is
+//                 how the libre edition switches regions.
+//   archive, face Legacy single-archive form of the above
+//                 (face defaults to 1).
 //   minOrder      Order served at and below Z = minOrder + 2.
 //   maxOrder      Order served at and above Z = maxOrder + 2.
 //   maxCoverCells Refuse (serve an empty tile) when one Mercator
@@ -110,14 +115,16 @@ function toArrayBuffer(u8) {
 //                 is given.
 export function createHpxTileHandler(options = {}) {
 	const {
-		archive,
-		face = 1,
-		minOrder = 11,
-		maxOrder = 14,
 		maxCoverCells = 512,
 		cacheCells = 384,
 		layers = null,
 	} = options;
+	// Mutable: setArchives() swaps the bundle (region switch).
+	const bundle = {
+		minOrder: options.minOrder ?? 11,
+		maxOrder: options.maxOrder ?? 14,
+		byFace: new Map(),
+	};
 	const settings = {
 		shift:
 			options.shift ??
@@ -127,12 +134,30 @@ export function createHpxTileHandler(options = {}) {
 	};
 	if (!Number.isFinite(settings.shift))
 		throw new Error(`hpx-source: invalid shift ${settings.shift}`);
-	if (archive == null)
-		throw new Error("hpx-source: options.archive (URL or PMTiles) is required");
-	const pm = archive instanceof PMTiles ? archive : new PMTiles(archive);
+	function setArchives(archives, range = {}) {
+		const list =
+			archives ??
+			(options.archive != null
+				? [{ face: options.face ?? 1, archive: options.archive }]
+				: null);
+		if (!list || list.length === 0)
+			throw new Error(
+				"hpx-source: options.archives (or archive + face) is required",
+			);
+		bundle.byFace = new Map(
+			list.map(({ face, archive }) => [
+				face,
+				archive instanceof PMTiles ? archive : new PMTiles(archive),
+			]),
+		);
+		if (range.minOrder != null) bundle.minOrder = range.minOrder;
+		if (range.maxOrder != null) bundle.maxOrder = range.maxOrder;
+		cache.clear();
+	}
 	const need = layers == null ? null : layers instanceof Set ? layers : new Set(layers);
 
 	const cache = new Map(); // "order/npix" -> Promise<convertedLayers>
+	setArchives(options.archives);
 	function cacheGet(key) {
 		const v = cache.get(key);
 		if (v !== undefined) {
@@ -148,7 +173,8 @@ export function createHpxTileHandler(options = {}) {
 
 	async function loadCell(order, npix) {
 		const cell = cellOf(order, npix);
-		if (cell.face !== face) return {};
+		const pm = bundle.byFace.get(cell.face);
+		if (!pm) return {};
 		let tile;
 		try {
 			tile = await pm.getZxy(order, cell.ix, cell.iy);
@@ -179,8 +205,8 @@ export function createHpxTileHandler(options = {}) {
 	// bundle's order range.
 	function orderFor(z) {
 		return Math.min(
-			maxOrder,
-			Math.max(minOrder, Math.round(z - 2 + settings.shift)),
+			bundle.maxOrder,
+			Math.max(bundle.minOrder, Math.round(z - 2 + settings.shift)),
 		);
 	}
 
@@ -197,6 +223,16 @@ export function createHpxTileHandler(options = {}) {
 		getTile,
 		cache,
 		orderFor,
+		// Swap the bundle live (region switch): new face archives
+		// and optionally a new order range. The converted-cell
+		// cache is cleared — npix is globally unique across faces,
+		// but the same cell in a different bundle is different
+		// data. The host must make MapLibre re-request its tiles
+		// (e.g. source.setTiles()).
+		setArchives,
+		get faces() {
+			return [...bundle.byFace.keys()];
+		},
 		get shift() {
 			return settings.shift;
 		},

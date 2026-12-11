@@ -1,12 +1,19 @@
 // bvmapet — bvmap in EqualTiles, libre edition (docs/libre/).
 //
-// The same bundle the ortho edition reads (bvmap-koicha baked
-// into face 1, orders 11-14; features split at source tile
-// boundaries were stitched before cell assignment), served to
-// MapLibre GL JS through the hpx-source protocol adapter
+// The same bundles the ortho edition reads, served to MapLibre
+// GL JS through the hpx-source protocol adapter
 // (src/hpx-source/): the adapter reprojects HEALPix cells into
 // Web-Mercator z/x/y vector tiles on the fly. The bundle stays
 // the canonical product; this page is a second reader of it.
+//
+// Regions (src/regions.js, the catalog): Sapporo (face 1) and
+// Syowa Station (face 8) at present, switchable in the card and
+// by ?region= (areas within a region by ?area=). Switching swaps
+// the adapter's archives (handler.setArchives), rebuilds the
+// styles with the region's attribution, and flies to the area's
+// initial view. The concentration slider and style switch work
+// in every region; all regions share the bvmap schema, so the
+// same styles draw them.
 //
 // Delivery: the archive is hosted on stars (the owner's
 // Raspberry Pi) at depot.optgeo.org since 2026-12-11, and this
@@ -45,12 +52,19 @@ import {
 import { buildLibreStyle } from "./style.js";
 import { buildNightskyStyle } from "./nightsky.js";
 import { shiftStyle } from "./shift-style.js";
+import {
+	resolveRegion,
+	markRegionInUrl,
+	buildRegionSwitcher,
+} from "../regions.js";
 
-const ARCHIVE_URL =
-	"https://depot.optgeo.org/equaltiles-sapporo-face1.pmtiles";
+let { region, area } = resolveRegion(location.search);
 
-const BUNDLE_ATTRIBUTION =
-	'出典：<a href="https://maps.gsi.go.jp/vector/" target="_blank">国土地理院最適化ベクトルタイル</a>を加工した bvmap-koicha（dwg7）を HEALPix セルに再配分 · EqualTiles / MapLibre';
+// The attribution the styles carry: the region's data
+// attribution from the catalog, plus this reader's name.
+function regionAttribution() {
+	return `${region.attribution} · EqualTiles / MapLibre`;
+}
 
 // Concentration shift s: real, [-2, 0], default -1 （標準）.
 // ?concentration= accepts a real s in that range, the preset
@@ -79,13 +93,13 @@ function initialShift() {
 let shift = initialShift();
 
 // The adapter: order = round(Z - 2 + s), clamped to the
-// bundle's orders 11-14, converted cells cached per cell
-// (see src/hpx-source/).
+// region's order range, converted cells cached per cell
+// (see src/hpx-source/). The archives come from the catalog;
+// a region switch replaces them through setArchives().
 const { url: tilesUrl, handler: hpxHandler } = registerHpxProtocol(maplibregl, {
-	archive: ARCHIVE_URL,
-	face: 1,
-	minOrder: 11,
-	maxOrder: 14,
+	archives: region.bundles.map((b) => ({ face: b.face, archive: b.url })),
+	minOrder: region.minOrder,
+	maxOrder: region.maxOrder,
 	shift,
 });
 
@@ -93,9 +107,21 @@ const { url: tilesUrl, handler: hpxHandler } = registerHpxProtocol(maplibregl, {
 // shiftStyle(base, shift); the base is kept so each slider move
 // transforms from the original, never cumulatively.
 const baseStyles = {
-	bvmapet: buildLibreStyle(tilesUrl, BUNDLE_ATTRIBUTION),
+	bvmapet: buildLibreStyle(tilesUrl, regionAttribution()),
 	nightsky: null, // fetched on first use, then cached
 };
+// The nightsky style's own published attribution, kept so a
+// region whose catalog entry does not override it
+// (nightskyAttribution: null) gets it back after a switch.
+let nightskyOwnAttribution = null;
+
+function refreshStyleAttributions() {
+	baseStyles.bvmapet = buildLibreStyle(tilesUrl, regionAttribution());
+	if (baseStyles.nightsky) {
+		baseStyles.nightsky.sources.bvmap.attribution =
+			region.nightskyAttribution ?? nightskyOwnAttribution;
+	}
+}
 let activeStyle = "bvmapet";
 let warnedUnsupportedZoom = false;
 
@@ -124,8 +150,8 @@ function applyShiftedStyle() {
 const map = new maplibregl.Map({
 	container: "map",
 	style: shiftedActiveStyle(),
-	center: [141.3508, 43.0686], // Sapporo station
-	zoom: 14,
+	center: area.center,
+	zoom: area.libreZoom,
 	minZoom: 12,
 	maxZoom: 18,
 	hash: true,
@@ -158,8 +184,11 @@ async function switchStyle(name) {
 		try {
 			baseStyles.nightsky = await buildNightskyStyle(
 				tilesUrl,
-				BUNDLE_ATTRIBUTION,
+				regionAttribution(),
 			);
+			nightskyOwnAttribution =
+				baseStyles.nightsky.sources.bvmap.attribution;
+			refreshStyleAttributions();
 		} catch (err) {
 			console.warn("[bvmapet libre] nightsky style unavailable:", err);
 			if (styleNote)
@@ -247,5 +276,39 @@ concSlider?.addEventListener("input", () => {
 	setShift(Number(concSlider.value));
 });
 markConcentration();
+
+// --- Region switching (card buttons + ?region= / ?area=) ---
+//
+// A region switch swaps the adapter's archives and the styles'
+// attribution, then flies to the area's initial view. The style
+// is reset without diff so the source (and its attribution in
+// the attribution control) is rebuilt and tiles are re-requested
+// from the new bundle; concentration and the active style carry
+// over. An area switch within a region only moves the camera.
+
+const regionSwitcher = buildRegionSwitcher(
+	document.getElementById("region-switcher"),
+	{
+		onPick(nextRegion, nextArea) {
+			const sameRegion = nextRegion.id === region.id;
+			region = nextRegion;
+			area = nextArea;
+			if (!sameRegion) {
+				hpxHandler.setArchives(
+					region.bundles.map((b) => ({ face: b.face, archive: b.url })),
+					{ minOrder: region.minOrder, maxOrder: region.maxOrder },
+				);
+				refreshStyleAttributions();
+				const style = shiftedActiveStyle();
+				if (style) map.setStyle(style, { diff: false });
+			}
+			map.flyTo({ center: area.center, zoom: area.libreZoom });
+			markRegionInUrl(region, area);
+			regionSwitcher.update(region, area);
+		},
+	},
+);
+regionSwitcher.update(region, area);
+markRegionInUrl(region, area);
 
 export default map;

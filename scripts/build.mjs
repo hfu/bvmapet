@@ -11,8 +11,26 @@
 // The two vite builds own their own subdirectories; this script
 // runs them and then copies the site-root statics.
 import { build } from "vite";
-import { cpSync, rmSync } from "node:fs";
+import { cpSync, readFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { REGIONS } from "../src/regions.js";
+
+// Catalog consistency: src/regions.js is the site's region
+// catalog; public/bundle/index.json is the ortho engine's
+// catalog contract. They must name the same bundles (face, file,
+// depot URL) — fail the build rather than ship a drift.
+{
+	const engine = JSON.parse(readFileSync("public/bundle/index.json", "utf8"));
+	const key = (b) => `${b.face} ${b.file} ${b.url}`;
+	const fromRegions = REGIONS.flatMap((r) => r.bundles).map(key).sort();
+	const fromEngine = engine.faces.map(key).sort();
+	if (JSON.stringify(fromRegions) !== JSON.stringify(fromEngine)) {
+		console.error("regions.js and public/bundle/index.json disagree:");
+		console.error("  regions.js:", fromRegions);
+		console.error("  index.json:", fromEngine);
+		process.exit(1);
+	}
+}
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 process.chdir(root);

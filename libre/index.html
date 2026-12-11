@@ -22,8 +22,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9ede3; }
 }
 #card .t { font-weight: 600; letter-spacing: 0.02em; }
 #card a { color: #ffd479; }
-#card .stylerow { margin-top: 7px; display: flex; align-items: center; gap: 6px; }
-#card .stylerow button {
+#card .stylerow, #card .regionrow { margin-top: 7px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#card .stylerow button, #card .regionrow button {
 	font: inherit;
 	color: #eef3f8;
 	background: rgba(255, 255, 255, 0.10);
@@ -32,7 +32,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9ede3; }
 	padding: 1px 9px;
 	cursor: pointer;
 }
-#card .stylerow button.on {
+#card .stylerow button.on, #card .regionrow button.on {
 	background: #ffd479;
 	border-color: #ffd479;
 	color: #18222e;
@@ -52,9 +52,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9ede3; }
 <div id="map"></div>
 <div id="card">
 	<div class="t">bvmapet — libre edition</div>
-	<div>The EqualTiles bundle (HEALPix cells) reprojected on the fly
+	<div>The EqualTiles bundles (HEALPix cells) reprojected on the fly
 	for MapLibre GL JS by the hpx-source protocol adapter.
 	<a href="../ortho/">ortho edition</a> · <a href="../">bvmapet</a></div>
+	<div id="region-switcher"></div>
 	<div class="stylerow">Style:
 		<button id="style-bvmapet" type="button">bvmapet</button>
 		<button id="style-nightsky" type="button">nightsky</button>

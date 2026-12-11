@@ -2,22 +2,38 @@
 
 **bvmap-koicha** — dwg7's denser rework of GSI's optimized vector
 tiles (bvmap), served at stars.optgeo.org — re-assigned to
-**HEALPix** equal-area cells (EqualTiles form). One bundle, read
-by two different engines. No tile server, no API key.
+**HEALPix** equal-area cells (EqualTiles form). The bundles are
+read by two different engines. No tile server, no API key.
 
-The bundle: face 1 (the north polar cap face), orders 11–14,
-holding koicha z13/z14/z15/z16 over a 10 km × 10 km box around
-Sapporo station (43.0686°N, 141.3508°E), baked with
-**Order = Z − 2**, face coordinates (x = ix north-east, y = iy
-north-west, y up), MVT inside. Features split at source tile
-boundaries are stitched before cell assignment, so seams remain
-only at HEALPix cell boundaries. Outside the box there is no
-data — the backdrop is a plain land colour.
+## Regions
+
+The site's region catalog is `src/regions.js` — name, bundle
+URL(s) on depot, face, order range, initial views (a region may
+hold several named areas), and attribution per region. Both
+editions switch regions in the card and by `?region=` (areas by
+`?area=`); no region is hard-coded in edition code. A planned
+hokkaido region (one bundle covering Sapporo, Soya and Etorofu)
+will be one catalog entry with three areas.
+
+- **Sapporo 札幌** — face 1 (the north polar cap face), orders
+  11–14, holding koicha z13/z14/z15/z16 over a 10 km × 10 km box
+  around Sapporo station (43.0686°N, 141.3508°E), baked with
+  **Order = Z − 2**, face coordinates (x = ix north-east, y = iy
+  north-west, y up), MVT inside. Features split at source tile
+  boundaries are stitched before cell assignment, so seams
+  remain only at HEALPix cell boundaries. Outside the box there
+  is no data — the backdrop is a plain land colour.
+- **Syowa Station 昭和基地** — face 8, orders 11–14, GSI
+  Antarctic topographic vector data mapped to the bvmap schema
+  ([syowa.md](syowa.md)). "Syowa" is the official English
+  spelling (National Institute of Polar Research; also written
+  "Showa" in Hepburn-style English); the region id and bundle
+  name keep the published `syowa`.
 
 ## The two editions
 
 - **ortho edition** — <https://hfu.github.io/bvmapet/ortho/>
-  The bundle read natively by the
+  The bundles read natively by the
   [`@ortho-earth/globe`](https://www.npmjs.com/package/@ortho-earth/globe)
   engine (version 2.5.1, pinned), which draws the HEALPix cells as
   they are, on a globe. Style in `src/bvmap-style.js`, written for
@@ -26,7 +42,7 @@ data — the backdrop is a plain land colour.
   Overzoom: past order 14 the engine falls back to the parent
   cell, so the map does not disappear when zoomed in.
 - **libre edition** — <https://hfu.github.io/bvmapet/libre/>
-  The same bundle read by [MapLibre GL JS](https://maplibre.org/),
+  The same bundles read by [MapLibre GL JS](https://maplibre.org/),
   through the **hpx-source protocol adapter** (`src/hpx-source/`):
   a MapLibre `addProtocol` handler that reprojects the HEALPix
   cells into Web-Mercator z/x/y vector tiles on the fly

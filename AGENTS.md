@@ -1,9 +1,11 @@
 # AGENTS.md — working in bvmapet
 
-bvmapet re-assigns **bvmap-koicha** (dwg7's denser rework of GSI's
-optimized vector tiles, served at stars.optgeo.org) to HEALPix
-equal-area cells in EqualTiles form, and reads the one bundle two
-ways. This file is the operational canon for agents working here.
+bvmapet re-assigns GSI vector data (bvmap-koicha, dwg7's denser
+rework of GSI's optimized vector tiles, served at
+stars.optgeo.org; and the Antarctic topographic vector data for
+Syowa Station) to HEALPix equal-area cells in EqualTiles form,
+and reads the bundles two ways, with region switching in both
+editions. This file is the operational canon for agents working here.
 Concept: [concentration.md](concentration.md) （濃度）. Adapter:
 [src/hpx-source/README.md](src/hpx-source/README.md).
 
@@ -17,6 +19,16 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
   libre edition, `src/bvmap-style.js` / `src/libre/style.js`
   hand-written styles, `src/libre/nightsky.js` the
   bvmap-koicha-nightsky style repointed at the adapter.
+- `src/regions.js` — the region catalog, the site's single
+  source of truth for regions (name, bundle URL(s), face, order
+  range, areas/initial views, attribution). Both editions import
+  it; never hard-code a region in edition code. A region may
+  hold several bundles (faces) and several areas (the planned
+  hokkaido region: one bundle, Sapporo/Soya/Etorofu areas).
+  `?region=` / `?area=` select; the switcher UI is built from
+  the catalog. `scripts/build.mjs` fails the build if the
+  catalog and `public/bundle/index.json` (the ortho engine's
+  catalog contract) disagree on face/file/URL.
 - `src/hpx-source/` — the MapLibre protocol adapter (cover,
   convert, encode, concentration shift). Independent module;
   keep it extractable. Since 2026-12-11 its HEALPix math
@@ -79,8 +91,9 @@ The archives are hosted on stars, the owner's Raspberry Pi:
 206 with CORS `*`. Decision record and update rules:
 [delivery.md](delivery.md).
 
-- The **libre edition** reads the depot URL directly
-  (`ARCHIVE_URL` in `src/libre/main.js`). No service worker.
+- The **libre edition** reads the depot URLs directly (from
+  `src/regions.js`; the adapter swaps archives on region
+  switch). No service worker.
 - The **ortho edition** cannot: the engine's catalog contract
   (`createHpxVtSource`) fetches `<base>/index.json` then
   `<base>/<file>` with a bare filename, so an absolute depot URL
@@ -94,8 +107,8 @@ The archives are hosted on stars, the owner's Raspberry Pi:
   (depot allows up to 4 h of cache; mixed old/new Ranges would
   corrupt reads). Publish changed content under a versioned
   name, `equaltiles-<region>-face<N>-<sha256 first 8>.pmtiles`,
-  then point `index.json`, `public/sw.js`, and the libre
-  `ARCHIVE_URL` at it and rebuild. Publishing itself is done on
+  then point `src/regions.js`, `index.json`, and `public/sw.js`
+  at it and rebuild. Publishing itself is done on
   the owner's Mac / stars side from a bundle + manifest pair;
   this repository only references the result.
 - The base64 parts (`face1.pmtiles.b64-0..4` in `public/bundle/`
@@ -133,8 +146,11 @@ GPL-3.0 (see LICENSE) — the site bundles the GPL-3.0
 as hfu/tet. The libre edition and `src/hpx-source/` contain no
 ortho-earth code since 2026-12-11; the repository license
 stays GPL-3.0 because of the ortho edition. Data
-attribution is separate and must stay visible in both editions:
-国土地理院最適化ベクトルタイルを加工した bvmap-koicha（dwg7）.
+attribution is separate, per region in `src/regions.js`, and must
+stay visible in both editions (Sapporo:
+国土地理院最適化ベクトルタイルを加工した bvmap-koicha（dwg7）;
+Syowa Station: 国土地理院 南極地形図ベクトルデータ — "Syowa" is
+the official spelling, also written "Showa").
 EqualTiles specification is CC BY 4.0. Nightsky glyphs and
 sprite come from stars.optgeo.org; keep the style's own
 attribution when repointing its source.

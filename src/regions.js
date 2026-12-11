@@ -1,0 +1,184 @@
+// Region catalog — the site's single source of truth for which
+// EqualTiles bundles exist, where they are hosted, what they are
+// called, where each region opens, and how its data is attributed.
+// Both editions import this module; no region is hard-coded in
+// edition code.
+//
+// Shape: a region is one data product (one or more face archives
+// on depot) with one or more named areas — the initial-view
+// candidates the switcher offers. A region whose bundle covers
+// several separated places (the planned hokkaido bundle: Sapporo,
+// Soya and Etorofu in one archive) is one entry with several
+// areas, not several regions. A region spanning several HEALPix
+// faces lists several bundles; readers dispatch by face.
+//
+// Relation to bundle/index.json: that file is the ortho engine's
+// catalog contract (createHpxVtSource fetches <base>/index.json,
+// then <base>/<file> with a bare filename; sw.js proxies those
+// names to depot). It stays as it is. This catalog is the site's
+// own; scripts/build.mjs checks the two agree on every bundle's
+// face, file name and depot URL, and fails the build if they
+// drift. When a bundle is republished under a versioned name
+// (see delivery.md), update both.
+
+export const REGIONS = [
+	{
+		id: "sapporo",
+		label: "Sapporo 札幌",
+		bundles: [
+			{
+				face: 1,
+				file: "equaltiles-sapporo-face1.pmtiles",
+				url: "https://depot.optgeo.org/equaltiles-sapporo-face1.pmtiles",
+				tiles: 974,
+				bytes: 13942498,
+			},
+		],
+		minOrder: 11,
+		maxOrder: 14,
+		areas: [
+			{
+				id: "sapporo",
+				label: "Sapporo 札幌",
+				center: [141.3508, 43.0686], // Sapporo station
+				libreZoom: 14,
+				orthoZoom: 12,
+			},
+		],
+		attribution:
+			'出典：<a href="https://maps.gsi.go.jp/vector/" target="_blank">国土地理院最適化ベクトルタイル</a>を加工した bvmap-koicha（dwg7）を HEALPix セルに再配分',
+		// Attribution for the nightsky style's source. Null means
+		// keep the style's own published attribution (it describes
+		// this region's data and the sprite). A region whose data
+		// the style's attribution does not describe overrides it.
+		nightskyAttribution: null,
+	},
+	{
+		// Syowa Station （昭和基地）: the official English spelling
+		// (National Institute of Polar Research; the station sign)
+		// is the Japanese-style romanization "Syowa"; "Showa" is
+		// the Hepburn-style spelling also seen in English. The
+		// region id and bundle name keep the published "syowa".
+		id: "syowa",
+		label: "Syowa Station 昭和基地",
+		bundles: [
+			{
+				face: 8,
+				file: "equaltiles-syowa-face8.pmtiles",
+				url: "https://depot.optgeo.org/equaltiles-syowa-face8.pmtiles",
+				tiles: 108,
+				bytes: 1626978,
+			},
+		],
+		minOrder: 11,
+		maxOrder: 14,
+		areas: [
+			{
+				// Bundle rectangle lon 39.53333–39.60939,
+				// lat −69.01945–−68.99861 (syowa.md); the view
+				// centres on Syowa Station within it.
+				id: "syowa",
+				label: "Syowa Station 昭和基地",
+				center: [39.575, -69.006],
+				libreZoom: 15,
+				orthoZoom: 13,
+			},
+		],
+		attribution:
+			'出典：<a href="https://web1.gsi.go.jp/antarctic/01.html" target="_blank">国土地理院 南極地形図ベクトルデータ</a>（1/2,500 東オングル島周辺、1/25,000 昭和基地周辺）を加工し、bvmap スキーマに写像して HEALPix セルに再配分',
+		nightskyAttribution:
+			'出典：<a href="https://web1.gsi.go.jp/antarctic/01.html" target="_blank">国土地理院 南極地形図ベクトルデータ</a>を加工 · スプライトアイコンは国土地理院最適化ベクトルタイルの原本を改変して使用（dwg7）',
+	},
+];
+
+export const DEFAULT_REGION_ID = REGIONS[0].id;
+
+export function regionById(id) {
+	return REGIONS.find((r) => r.id === id) ?? null;
+}
+
+// Resolve ?region= / ?area= against the catalog. Unknown values
+// fall back to the default region and its first area, so a stale
+// or mistyped link still opens a map.
+export function resolveRegion(search) {
+	const params = new URLSearchParams(search ?? "");
+	const region = regionById(params.get("region")) ?? REGIONS[0];
+	const area =
+		region.areas.find((a) => a.id === params.get("area")) ?? region.areas[0];
+	return { region, area };
+}
+
+// Write the current region/area into the URL (replaceState, so
+// the link is shareable without growing history). The default
+// region and a region's first area are omitted, matching how
+// ?style= and ?concentration= omit their defaults. The hash —
+// the editions' view state — is left untouched.
+export function markRegionInUrl(region, area) {
+	const url = new URL(location.href);
+	if (region.id === DEFAULT_REGION_ID) url.searchParams.delete("region");
+	else url.searchParams.set("region", region.id);
+	if (!area || area.id === region.areas[0].id)
+		url.searchParams.delete("area");
+	else url.searchParams.set("area", area.id);
+	history.replaceState(null, "", url);
+}
+
+// The switcher UI shared by both editions: a row of region
+// buttons, plus a row of area buttons when the active region has
+// more than one area. The host page provides the container and
+// the button styling (.regionrow button / .on, as in the libre
+// card); this builds the buttons from the catalog and reports
+// picks through onPick(region, area). Returns { update } to
+// reflect state changed elsewhere (e.g. the initial URL).
+export function buildRegionSwitcher(container, { onPick }) {
+	container.textContent = "";
+	const regionRow = document.createElement("div");
+	regionRow.className = "regionrow";
+	const areaRow = document.createElement("div");
+	areaRow.className = "regionrow arearow";
+	container.append(regionRow, areaRow);
+
+	let active = null; // { region, area }
+
+	function render() {
+		regionRow.textContent = "";
+		const label = document.createElement("span");
+		label.textContent = "Region:";
+		regionRow.append(label);
+		for (const region of REGIONS) {
+			const btn = document.createElement("button");
+			btn.type = "button";
+			btn.textContent = region.label;
+			btn.classList.toggle("on", region.id === active?.region.id);
+			btn.addEventListener("click", () => {
+				if (region.id !== active?.region.id) onPick(region, region.areas[0]);
+			});
+			regionRow.append(btn);
+		}
+		areaRow.textContent = "";
+		const areas = active?.region.areas ?? [];
+		areaRow.style.display = areas.length > 1 ? "" : "none";
+		if (areas.length > 1) {
+			const label = document.createElement("span");
+			label.textContent = "Area:";
+			areaRow.append(label);
+			for (const area of areas) {
+				const btn = document.createElement("button");
+				btn.type = "button";
+				btn.textContent = area.label;
+				btn.classList.toggle("on", area.id === active?.area.id);
+				btn.addEventListener("click", () => {
+					if (area.id !== active?.area.id) onPick(active.region, area);
+				});
+				areaRow.append(btn);
+			}
+		}
+	}
+
+	return {
+		update(region, area) {
+			active = { region, area };
+			render();
+		},
+	};
+}

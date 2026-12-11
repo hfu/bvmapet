@@ -76,9 +76,12 @@ this data (max midpoint deviation 0.0038 m vs ~0.097 m tolerance).
   `concentration` option / `setConcentration()` taking a
   target cell-count ratio still works and lands on a whole
   order shift via `concentrationShift()`.)
-- **Faces**: one archive serves one face; cells of other faces are
-  treated as absent. A multi-face bundle would instantiate one
-  handler per face and dispatch by `cellOf(...).face`.
+- **Faces**: one archive serves one face. The handler takes
+  `archives: [{ face, archive }, …]` and dispatches cells by
+  `cellOf(...).face`; cells of faces with no archive are treated
+  as absent. `setArchives()` swaps the bundle live (clearing the
+  cell cache) — the libre edition's region switch uses it. The
+  legacy single-archive form (`archive` + `face`) still works.
 - **Cover guard**: a tile needing more than `maxCoverCells`
   (default 512) covering cells gets an empty tile. This bounds
   low-zoom work; pair it with a sensible source `minzoom`.

@@ -1,11 +1,21 @@
 // bvmapet — bvmap in EqualTiles, ortho edition (docs/ortho/).
-// bvmap-koicha (dwg7's denser rework of GSI's optimized vector
-// tiles) re-assigned to HEALPix equal-area cells and rendered
-// with the @ortho-earth/globe engine. Prototype: one bundle
-// (face 1, orders 11-14) holding koicha z13/z14/z15/z16 over a
-// 10 km x 10 km box around Sapporo station (Order = Z - 2, face
-// coordinates, MVT; features split at source tile boundaries
-// were stitched before cell assignment).
+// GSI data re-assigned to HEALPix equal-area cells and rendered
+// with the @ortho-earth/globe engine.
+//
+// Regions (src/regions.js, the catalog): Sapporo (face 1,
+// bvmap-koicha orders 11-14 over a 10 km x 10 km box around the
+// station) and Syowa Station (face 8, GSI Antarctic topographic
+// vector data mapped to the bvmap schema; syowa.md), switchable
+// in the card and by ?region= (areas within a region by
+// ?area=). The engine's catalog (bundle/index.json) already
+// lists every face, so a region switch here is a camera flight
+// plus the card's attribution; the engine reads whichever face
+// the view covers. One caveat: the attribution handed to the
+// engine at startup is the initial region's, and the engine has
+// no live attribution setter, so after a switch the card (which
+// does switch) is the current attribution and the engine's
+// instrument line may lag until reload — to be checked on a
+// real device.
 //
 // The bundle archive is hosted on stars (the owner's Raspberry
 // Pi) at depot.optgeo.org since 2026-12-11. This engine's catalog
@@ -22,6 +32,13 @@
 
 import { createGlobe } from "@ortho-earth/globe";
 import { bvmapStyle } from "./bvmap-style.js";
+import {
+	resolveRegion,
+	markRegionInUrl,
+	buildRegionSwitcher,
+} from "./regions.js";
+
+let { region, area } = resolveRegion(location.search);
 
 // Boot progress (the card and its driver are inline in index.html, so
 // the first stage is already on screen while this bundle is fetched
@@ -34,10 +51,13 @@ boot?.step("script");
 
 const BUNDLE_URL = "../bundle/";
 
-// Attribution for the bundle: GSI data, re-distributed into HEALPix
-// cells. Constant text — deliberately not fetched (see header note).
-const BUNDLE_ATTRIBUTION =
-	'出典：<a href="https://maps.gsi.go.jp/vector/" target="_blank">国土地理院最適化ベクトルタイル</a>を加工した bvmap-koicha（dwg7）を HEALPix セルに再配分 · EqualTiles / ortho-earth';
+// Attribution for the initial region, from the catalog (constant
+// text — deliberately not fetched; see header note). The card
+// below carries the current region's attribution and switches
+// with it.
+function regionAttribution() {
+	return `${region.attribution} · EqualTiles / ortho-earth`;
+}
 
 // Register the tile-delivery service worker and wait until it
 // controls this page, so the engine's Range requests for
@@ -76,7 +96,9 @@ let map;
 try {
 	map = await createGlobe({
 		target: "#map",
-		view: location.hash || "#12/43.0686/141.3508", // Sapporo station
+		view:
+			location.hash ||
+			`#${area.orthoZoom}/${area.center[1]}/${area.center[0]}`,
 		style: {
 			version: 8,
 			name: "bvmapet backdrop",
@@ -96,7 +118,7 @@ try {
 		equalTiles: {
 			url: BUNDLE_URL,
 			style: bvmapStyle,
-			attribution: BUNDLE_ATTRIBUTION,
+			attribution: regionAttribution(),
 		},
 		instruments: ["pos", "attr", "scale"],
 		chips: false,
@@ -115,5 +137,27 @@ try {
 // until frame1, so it stays a single stage.
 boot?.step("engine");
 map.on("load", () => boot?.done());
+
+// --- Region switching (card buttons + ?region= / ?area=) ---
+
+const attributionEl = document.getElementById("region-attribution");
+function markRegion() {
+	if (attributionEl) attributionEl.innerHTML = regionAttribution();
+	markRegionInUrl(region, area);
+	regionSwitcher.update(region, area);
+}
+
+const regionSwitcher = buildRegionSwitcher(
+	document.getElementById("region-switcher"),
+	{
+		onPick(nextRegion, nextArea) {
+			region = nextRegion;
+			area = nextArea;
+			map.flyTo({ center: area.center, zoom: area.orthoZoom });
+			markRegion();
+		},
+	},
+);
+markRegion();
 
 export default map;

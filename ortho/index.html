@@ -62,10 +62,50 @@
 	content: "✓";
 	color: #8fd18b;
 }
+#card {
+	position: fixed;
+	top: 12px;
+	left: 12px;
+	z-index: 10;
+	background: rgba(18, 24, 34, 0.82);
+	color: #eef3f8;
+	font: 12px/1.5 system-ui, sans-serif;
+	padding: 9px 13px 10px;
+	border-radius: 10px;
+	box-shadow: 0 2px 10px rgba(10, 20, 30, 0.35);
+	max-width: 300px;
+}
+#card .t { font-weight: 600; letter-spacing: 0.02em; }
+#card a { color: #ffd479; }
+#card .regionrow { margin-top: 7px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#card .regionrow button {
+	font: inherit;
+	color: #eef3f8;
+	background: rgba(255, 255, 255, 0.10);
+	border: 1px solid rgba(255, 255, 255, 0.25);
+	border-radius: 6px;
+	padding: 1px 9px;
+	cursor: pointer;
+}
+#card .regionrow button.on {
+	background: #ffd479;
+	border-color: #ffd479;
+	color: #18222e;
+	font-weight: 600;
+}
+#region-attribution { margin-top: 7px; color: #cfe0ee; }
 </style>
 </head>
 <body>
 <div id="map"></div>
+<div id="card">
+	<div class="t">bvmapet — ortho edition</div>
+	<div>The EqualTiles bundles (HEALPix cells) read natively by the
+	@ortho-earth/globe engine.
+	<a href="../libre/">libre edition</a> · <a href="../">bvmapet</a></div>
+	<div id="region-switcher"></div>
+	<div id="region-attribution"></div>
+</div>
 <div id="boot-progress" role="status" aria-label="Loading progress">
 	<div class="bp-title">bvmapet — bvmap in EqualTiles</div>
 	<ol>
