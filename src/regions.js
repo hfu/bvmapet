@@ -32,7 +32,7 @@ export const REGIONS = [
 				file: "equaltiles-hokkaido-face1.mltv1.pmtiles",
 				url: "https://depot.optgeo.org/equaltiles-hokkaido-face1.mltv1.pmtiles",
 				tiles: 17748,
-				bytes: 359584816,
+				bytes: 439083550,
 			},
 		],
 		minOrder: 2,
