@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import { orthoEqualTiles } from "./scripts/ortho-equaltiles.mjs";
 
 // The ortho edition: the @ortho-earth/globe app, built as one
 // self-contained docs/ortho/index.html (the page's JS and CSS
@@ -11,9 +12,12 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 export default defineConfig(({ command }) => ({
 	root: "ortho",
 	base: "./",
-	plugins: [viteSingleFile()],
+	plugins: [orthoEqualTiles(), viteSingleFile()],
+	resolve: {
+		alias: [{ find: "#tile-formats", replacement: "@ortho-earth/core/tileformats-mlt" }],
+	},
 	publicDir: command === "serve" ? "../public" : false,
-	worker: { format: "es" },
+	worker: { format: "es", plugins: () => [orthoEqualTiles()] },
 	build: {
 		target: "es2022",
 		outDir: "../docs/ortho",

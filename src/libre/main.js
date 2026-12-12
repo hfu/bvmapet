@@ -102,15 +102,6 @@ function shiftedActiveStyle() {
 	const { style, report } = shiftStyle(base, effectiveShift(), {
 		sizeShift: shift,
 	});
-	if (activeStyle === "nightsky") {
-		const water = style.layers.find((layer) => layer.id === "bvmap-水域");
-		const background = style.layers.find((layer) => layer.type === "background");
-		if (water && background) {
-			background.paint["background-color"] = water.paint["fill-color"];
-			water.paint["fill-opacity"] = 1;
-			delete water.maxzoom;
-		}
-	}
 	if (report.unsupportedZoom > 0 && !warnedUnsupportedZoom) {
 		warnedUnsupportedZoom = true;
 		console.warn(

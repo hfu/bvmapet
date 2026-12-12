@@ -12,6 +12,7 @@
 // runs them and then copies the site-root statics.
 import { build } from "vite";
 import { cpSync, readFileSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { REGIONS } from "../src/regions.js";
 
@@ -31,6 +32,11 @@ import { REGIONS } from "../src/regions.js";
 			|| index.minOrder !== region.minOrder || index.maxOrder !== region.maxOrder) {
 			throw new Error(`libre bundle index disagrees with regions.js for ${region.id}`);
 		}
+		for (const bundle of region.bundles) {
+			const face = engine.faces.find((entry) => key(entry) === key(bundle));
+			if (face && (face.maxOrder ?? engine.maxOrder) !== region.maxOrder)
+				throw new Error(`ortho bundle maxOrder disagrees with regions.js for ${region.id}`);
+		}
 	}
 
 	if (JSON.stringify(fromRegions) !== JSON.stringify(fromEngine)) {
@@ -42,10 +48,11 @@ import { REGIONS } from "../src/regions.js";
 }
 
 const root = fileURLToPath(new URL("..", import.meta.url));
+const out = process.env.BVMAPET_OUT_DIR ? resolve(process.env.BVMAPET_OUT_DIR) : resolve(root, "docs");
 process.chdir(root);
 
-await build({ configFile: "./vite.config.js" });
-await build({ configFile: "./vite.libre.config.js" });
+await build({ configFile: "./vite.config.js", build: { outDir: resolve(out, "ortho") } });
+await build({ configFile: "./vite.libre.config.js", build: { outDir: resolve(out, "libre") } });
 
 // MapLibre GL JS v6 locates its worker at runtime as
 // ./maplibre-gl-worker.mjs next to the module that imports it; the
@@ -53,12 +60,12 @@ await build({ configFile: "./vite.libre.config.js" });
 // to the libre bundle.
 cpSync(
 	"node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs",
-	"docs/libre/assets/maplibre-gl-worker.mjs",
+	resolve(out, "libre/assets/maplibre-gl-worker.mjs"),
 );
 
-cpSync("index.html", "docs/index.html");
-cpSync("public/sw.js", "docs/sw.js");
-rmSync("docs/bundle", { recursive: true, force: true });
-cpSync("public/bundle", "docs/bundle", { recursive: true });
+cpSync("index.html", resolve(out, "index.html"));
+cpSync("public/sw.js", resolve(out, "sw.js"));
+rmSync(resolve(out, "bundle"), { recursive: true, force: true });
+cpSync("public/bundle", resolve(out, "bundle"), { recursive: true });
 
-console.log("docs/ assembled: index.html, ortho/, libre/, sw.js, bundle/");
+console.log(`Site assembled in ${out}`);

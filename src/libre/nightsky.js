@@ -1,17 +1,14 @@
 // bvmap-koicha-nightsky — dwg7's dark style for bvmap-koicha (the
 // bundle's source), published at stars.optgeo.org — as a
-// selectable style for the libre edition. It is bvmap-nightsky
+// selectable style for both editions. It is bvmap-nightsky
 // with zoom values shifted by -1, matching koicha's denser
 // per-zoom content; paired with the concentration control, the
 // reader chooses how much of that density to pour.
 //
-// The style JSON is fetched as published and its single vector
-// source ("bvmap", a TileJSON url at stars) is repointed at the
-// hpx-source adapter, so the nightsky layer stack draws the
-// EqualTiles bundle instead of the stars tile service. Nothing
-// else in the style is touched: the layers keep their source-layer
-// names, filters and paint, and glyphs/sprite stay at
-// stars.optgeo.org.
+// Both editions use the published layers with matching sea and
+// background colors. Libre repoints the vector source to EqualTiles
+// and loads the original glyphs and sprite. Ortho hands the same
+// layers to its native EqualTiles tile builder.
 //
 // Fit against the bundle (properties pass through unchanged):
 // every source-layer the style names exists in the hokkaido
@@ -32,12 +29,11 @@
 export const NIGHTSKY_STYLE_URL =
 	"https://stars.optgeo.org/style/bvmap-koicha-nightsky";
 
-export async function buildNightskyStyle(url, attribution, minzoom) {
+export async function fetchNightskyStyle() {
 	const res = await fetch(NIGHTSKY_STYLE_URL);
 	if (!res.ok)
 		throw new Error(`nightsky style fetch failed: HTTP ${res.status}`);
 	const style = await res.json();
-	const original = style.sources?.bvmap ?? {};
 	// Sea background: as published, the background is the land
 	// colour at map zooms, so empty (unbaked) sea cells and
 	// out-of-coverage ground would render as land against the
@@ -50,6 +46,10 @@ export async function buildNightskyStyle(url, attribution, minzoom) {
 				...layer.paint,
 				"background-color": "rgba(30,40,43,1)",
 			};
+		}
+		if (layer.id === "bvmap-水域") {
+			layer.paint["fill-opacity"] = 1;
+			delete layer.maxzoom;
 		}
 	}
 	// Road widths without width attributes: the style's
@@ -71,6 +71,12 @@ export async function buildNightskyStyle(url, attribution, minzoom) {
 			if (layer.paint[prop] !== undefined)
 				layer.paint[prop] = narrowUnknownRoadWidth(layer.paint[prop]);
 	}
+	return style;
+}
+
+export async function buildNightskyStyle(url, attribution, minzoom) {
+	const style = await fetchNightskyStyle();
+	const original = style.sources?.bvmap ?? {};
 	style.sources = {
 		bvmap: {
 			type: "vector",

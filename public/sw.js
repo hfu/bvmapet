@@ -5,6 +5,7 @@
 
 const DEPOT = "https://depot.optgeo.org/";
 const ARCHIVES = {
+	"equaltiles-hokkaido-face1.mltv1.pmtiles": DEPOT + "equaltiles-hokkaido-face1.mltv1.pmtiles",
 	"equaltiles-hokkaido-face1.pmtiles": DEPOT + "equaltiles-hokkaido-face1.pmtiles",
 	// Superseded 2026-12-11 by the hokkaido bundle; kept for
 	// stale cached pages.

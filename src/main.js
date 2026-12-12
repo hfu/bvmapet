@@ -34,6 +34,7 @@
 import { createGlobe } from "@ortho-earth/globe";
 import { bvmapStyle } from "./bvmap-style.js";
 import { initCard } from "./card.js";
+import { fetchNightskyStyle } from "./libre/nightsky.js";
 import {
 	resolveRegion,
 	clearRegionFromUrl,
@@ -42,6 +43,12 @@ import {
 
 let { region, area } = resolveRegion(location.search);
 initCard();
+const styleButtons = {
+	bvmapet: document.getElementById("style-bvmapet"),
+	nightsky: document.getElementById("style-nightsky"),
+};
+const styleNote = document.getElementById("stylenote");
+const requestedNightsky = new URLSearchParams(location.search).get("style") === "nightsky";
 
 // Boot progress (the card and its driver are inline in index.html, so
 // the first stage is already on screen while this bundle is fetched
@@ -59,7 +66,10 @@ const BUNDLE_URL = "../bundle/";
 // below carries the current region's attribution and switches
 // with it.
 function regionAttribution() {
-	return `${region.attribution} · EqualTiles / ortho-earth`;
+	const credit = nightsky
+		? region.nightskyAttribution ?? nightsky.sources.bvmap?.attribution ?? region.attribution
+		: region.attribution;
+	return `${credit} · EqualTiles / ortho-earth`;
 }
 
 // Register the tile-delivery service worker and wait until it
@@ -95,6 +105,30 @@ if (!delivered)
 	console.warn("[bvmapet] service worker not controlling; bundle archive requests will not be proxied to depot");
 boot?.step("delivery");
 
+let nightsky = null;
+if (requestedNightsky) {
+	try {
+		nightsky = await fetchNightskyStyle();
+	} catch (error) {
+		console.warn("[bvmapet ortho] nightsky style unavailable:", error);
+		styleNote.textContent = "nightsky could not be loaded. Showing bvmapet.";
+		const url = new URL(location.href);
+		url.searchParams.delete("style");
+		history.replaceState(null, "", url);
+	}
+}
+const activeStyle = nightsky ? "nightsky" : "bvmapet";
+document.getElementById("card").dataset.theme = nightsky ? "dark" : "light";
+for (const [name, button] of Object.entries(styleButtons)) {
+	button.classList.toggle("on", name === activeStyle);
+	button.setAttribute("aria-pressed", String(name === activeStyle));
+}
+const background = nightsky?.layers.find((layer) => layer.type === "background");
+const equalTilesStyle = nightsky ? {
+	layers: nightsky.layers.filter((layer) => layer.source === "bvmap" && layer["source-layer"]),
+	schema: bvmapStyle.schema,
+} : bvmapStyle;
+
 let map;
 try {
 	// A hash carried over from the libre edition (#map=z/lat/lng,
@@ -115,13 +149,13 @@ try {
 			version: 8,
 			name: "bvmapet backdrop",
 			sources: {},
+			...(nightsky?.sprite ? { sprite: nightsky.sprite } : {}),
 			layers: [
-				{
+				background ?? {
 					id: "background",
 					type: "background",
-					// Sea colour, matching the WA fill in
-						// bvmapStyle: absent cells render as sea.
-						paint: { "background-color": "#86b6e6" },
+					// Match the default style's water over absent cells.
+					paint: { "background-color": "#86b6e6" },
 				},
 			],
 		},
@@ -131,7 +165,7 @@ try {
 		// the GSI layer names; see src/bvmap-style.js.
 		equalTiles: {
 			url: BUNDLE_URL,
-			style: bvmapStyle,
+			style: equalTilesStyle,
 			attribution: regionAttribution(),
 		},
 		instruments: ["pos", "attr", "scale"],
@@ -156,7 +190,11 @@ map.on("load", () => boot?.done());
 
 const attributionEl = document.getElementById("region-attribution");
 function markRegion() {
-	if (attributionEl) attributionEl.innerHTML = regionAttribution();
+	if (attributionEl) {
+		if (nightsky && !region.nightskyAttribution && nightsky.sources.bvmap?.attribution)
+			attributionEl.textContent = regionAttribution();
+		else attributionEl.innerHTML = regionAttribution();
+	}
 	regionSwitcher.update(region, area);
 }
 
@@ -175,5 +213,20 @@ markRegion();
 // The ?region= / ?area= shortcut has done its work; the hash
 // carries the view from here.
 clearRegionFromUrl();
+
+// The EqualTiles scene and its workers take their style at startup.
+// Reopen the globe with the same view and region, including tilt and bearing.
+for (const [name, button] of Object.entries(styleButtons)) {
+	button.addEventListener("click", () => {
+		if (name === activeStyle) return;
+		const url = new URL(location.href);
+		url.searchParams.set("region", region.id);
+		url.searchParams.set("area", area.id);
+		if (name === "nightsky") url.searchParams.set("style", name);
+		else url.searchParams.delete("style");
+		url.hash = map.view.hash;
+		location.replace(url);
+	});
+}
 
 export default map;

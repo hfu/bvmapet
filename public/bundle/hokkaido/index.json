@@ -1,96 +1,165 @@
 {
+  "made": "2026-12-12T12:49:50.606629Z",
+  "source": "bvmap z4–12; bvmap-koicha-hokkaido z13",
+  "parents": [
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 17,
+      "iy": 13
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 17,
+      "iy": 14
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 18,
+      "iy": 13
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 18,
+      "iy": 14
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 19,
+      "iy": 12
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 19,
+      "iy": 13
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 19,
+      "iy": 14
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 19,
+      "iy": 15
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 20,
+      "iy": 12
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 20,
+      "iy": 13
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 21,
+      "iy": 12
+    }
+  ],
+  "emptyCellsWritten": false,
   "layers": [
-    "WA",
     "AdmArea",
+    "AdmBdry",
     "Anno",
+    "BldA",
     "Cntr",
     "Cstline",
+    "Isbt",
+    "PwrTrnsmL",
+    "RailCL",
     "RdCL",
-    "TpgphArea",
-    "AdmBdry",
-    "BldA",
     "RvrCL",
     "SpcfArea",
-    "TpgphLine",
-    "WStrL",
-    "PwrTrnsmL",
-    "WStrA",
-    "RailCL",
     "StrctArea",
     "StrctLine",
-    "RdCompt",
-    "RdEdg",
-    "WL",
+    "TpgphArea",
+    "TpgphLine",
+    "WA",
     "WRltLine",
-    "RailTrCL",
-    "Isbt"
+    "WStrA",
+    "WStrL"
   ],
-  "minOrder": 11,
-  "maxOrder": 14,
+  "minOrder": 2,
+  "maxOrder": 11,
   "extent": 4096,
   "healpix": {
     "scheme": "healpix-face",
+    "face": 1,
     "tileY": "up"
   },
-  "format": "mvt",
   "faces": [
     {
       "face": 1,
-      "file": "equaltiles-hokkaido-face1.pmtiles",
-      "tiles": 48655,
-      "bytes": 86873668,
-      "boxes": [
-        [
-          141.28925,
-          43.02363,
-          141.41235,
-          43.11357
-        ],
-        [
-          141.58,
-          45.36,
-          141.98,
-          45.55
-        ],
-        [
-          141.1,
-          45.05,
-          141.38,
-          45.27
-        ],
-        [
-          140.98,
-          45.25,
-          141.1,
-          45.48
-        ],
-        [
-          146.8,
-          44.42,
-          147.25,
-          44.9
-        ],
-        [
-          147.1,
-          44.8,
-          147.7,
-          45.2
-        ],
-        [
-          147.55,
-          45.1,
-          148.15,
-          45.42
-        ],
-        [
-          148,
-          45.32,
-          148.78,
-          45.58
-        ]
-      ],
-      "emptyCellsWritten": false,
-      "sha256": "b1722d0a4d343e77fc42b37ffccbe406aaa8913aa4f1d2108d1b6608a4cc4b8c"
+      "file": "equaltiles-hokkaido-face1.mltv1.pmtiles",
+      "tiles": 17748,
+      "bytes": 359584816,
+      "url": "https://depot.optgeo.org/equaltiles-hokkaido-face1.mltv1.pmtiles",
+      "sha256": "16646dfb4496f065624f8ab61039fb86071b7c2c1d96a180f6ad69f8fb677e29"
     }
-  ]
+  ],
+  "tiles": 17748,
+  "bytes": 359584816,
+  "format": "mlt",
+  "attribution": "国土地理院最適化ベクトルタイルを加工した bvmap・bvmap-koicha（dwg7）",
+  "clippedToParents": true,
+  "sourceByOrder": {
+    "2": {
+      "zoom": 4,
+      "dataset": "bvmap"
+    },
+    "3": {
+      "zoom": 5,
+      "dataset": "bvmap"
+    },
+    "4": {
+      "zoom": 6,
+      "dataset": "bvmap"
+    },
+    "5": {
+      "zoom": 7,
+      "dataset": "bvmap"
+    },
+    "6": {
+      "zoom": 8,
+      "dataset": "bvmap",
+      "coastalFill": "bvmap-koicha-hokkaido z13 land/water below the detail order; bvmap z7 land/water south of regional source edge"
+    },
+    "7": {
+      "zoom": 9,
+      "dataset": "bvmap",
+      "coastalFill": "bvmap-koicha-hokkaido z13 land/water below the detail order; bvmap z7 land/water south of regional source edge"
+    },
+    "8": {
+      "zoom": 10,
+      "dataset": "bvmap",
+      "coastalFill": "bvmap-koicha-hokkaido z13 land/water below the detail order; bvmap z7 land/water south of regional source edge"
+    },
+    "9": {
+      "zoom": 11,
+      "dataset": "bvmap",
+      "coastalFill": "bvmap-koicha-hokkaido z13 land/water below the detail order; bvmap z7 land/water south of regional source edge"
+    },
+    "10": {
+      "zoom": 12,
+      "dataset": "bvmap",
+      "coastalFill": "bvmap-koicha-hokkaido z13 land/water below the detail order; bvmap z7 land/water south of regional source edge"
+    },
+    "11": {
+      "zoom": 13,
+      "dataset": "bvmap-koicha-hokkaido"
+    }
+  }
 }

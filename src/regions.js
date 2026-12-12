@@ -23,30 +23,21 @@
 
 export const REGIONS = [
 	{
-		// Hokkaido 北海道： one bundle, three areas (Sapporo, Soya,
-		// Etorofu) — the initial version of the region that is to
-		// cover all Hokkaido (hokkaido-bundle-plan-2026-12-11.md).
-		// It replaced the sapporo region 2026-12-11; the old
-		// equaltiles-sapporo-face1.pmtiles stays on depot,
-		// unreferenced. Coverage is a union of boxes (recorded in
-		// the bundle manifest); empty (sea) cells are not baked,
-		// so the styles render absent cells as sea: background =
-		// water colour, AdmArea fill = land colour on top.
 		id: "hokkaido",
 		label: "Hokkaido 北海道",
 		shortLabel: "北海道",
 		bundles: [
 			{
 				face: 1,
-				file: "equaltiles-hokkaido-face1.pmtiles",
-				url: "https://depot.optgeo.org/equaltiles-hokkaido-face1.pmtiles",
-				tiles: 48655,
-				bytes: 86873668,
+				file: "equaltiles-hokkaido-face1.mltv1.pmtiles",
+				url: "https://depot.optgeo.org/equaltiles-hokkaido-face1.mltv1.pmtiles",
+				tiles: 17748,
+				bytes: 359584816,
 			},
 		],
-		minOrder: 11,
-		maxOrder: 14,
-		libreMinZoom: 10,
+		minOrder: 2,
+		maxOrder: 11,
+		libreMinZoom: 3,
 		areas: [
 			{
 				id: "sapporo",
@@ -82,7 +73,7 @@ export const REGIONS = [
 			},
 		],
 		attribution:
-			'出典：<a href="https://maps.gsi.go.jp/vector/" target="_blank">国土地理院最適化ベクトルタイル</a>を加工した bvmap-koicha（dwg7）を HEALPix セルに再配分',
+			'出典：<a href="https://maps.gsi.go.jp/vector/" target="_blank">国土地理院最適化ベクトルタイル</a>を加工した bvmap・bvmap-koicha（dwg7）を HEALPix セルに再配分',
 		// Attribution for the nightsky style's source. Null means
 		// keep the style's own published attribution (it describes
 		// this region's data and the sprite). A region whose data
