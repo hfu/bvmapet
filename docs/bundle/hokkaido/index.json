@@ -1,0 +1,165 @@
+{
+  "made": "2026-12-12T12:49:50.606629Z",
+  "source": "bvmap z4–12; bvmap-koicha-hokkaido z13",
+  "parents": [
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 17,
+      "iy": 13
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 17,
+      "iy": 14
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 18,
+      "iy": 13
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 18,
+      "iy": 14
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 19,
+      "iy": 12
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 19,
+      "iy": 13
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 19,
+      "iy": 14
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 19,
+      "iy": 15
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 20,
+      "iy": 12
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 20,
+      "iy": 13
+    },
+    {
+      "order": 5,
+      "face": 1,
+      "ix": 21,
+      "iy": 12
+    }
+  ],
+  "emptyCellsWritten": false,
+  "layers": [
+    "AdmArea",
+    "AdmBdry",
+    "Anno",
+    "BldA",
+    "Cntr",
+    "Cstline",
+    "Isbt",
+    "PwrTrnsmL",
+    "RailCL",
+    "RdCL",
+    "RvrCL",
+    "SpcfArea",
+    "StrctArea",
+    "StrctLine",
+    "TpgphArea",
+    "TpgphLine",
+    "WA",
+    "WRltLine",
+    "WStrA",
+    "WStrL"
+  ],
+  "minOrder": 2,
+  "maxOrder": 11,
+  "extent": 4096,
+  "healpix": {
+    "scheme": "healpix-face",
+    "face": 1,
+    "tileY": "up"
+  },
+  "faces": [
+    {
+      "face": 1,
+      "file": "equaltiles-hokkaido-face1.mltv1.pmtiles",
+      "tiles": 17748,
+      "bytes": 359584816,
+      "url": "https://depot.optgeo.org/equaltiles-hokkaido-face1.mltv1.pmtiles",
+      "sha256": "16646dfb4496f065624f8ab61039fb86071b7c2c1d96a180f6ad69f8fb677e29"
+    }
+  ],
+  "tiles": 17748,
+  "bytes": 359584816,
+  "format": "mlt",
+  "attribution": "国土地理院最適化ベクトルタイルを加工した bvmap・bvmap-koicha（dwg7）",
+  "clippedToParents": true,
+  "sourceByOrder": {
+    "2": {
+      "zoom": 4,
+      "dataset": "bvmap"
+    },
+    "3": {
+      "zoom": 5,
+      "dataset": "bvmap"
+    },
+    "4": {
+      "zoom": 6,
+      "dataset": "bvmap"
+    },
+    "5": {
+      "zoom": 7,
+      "dataset": "bvmap"
+    },
+    "6": {
+      "zoom": 8,
+      "dataset": "bvmap",
+      "coastalFill": "bvmap-koicha-hokkaido z13 land/water below the detail order; bvmap z7 land/water south of regional source edge"
+    },
+    "7": {
+      "zoom": 9,
+      "dataset": "bvmap",
+      "coastalFill": "bvmap-koicha-hokkaido z13 land/water below the detail order; bvmap z7 land/water south of regional source edge"
+    },
+    "8": {
+      "zoom": 10,
+      "dataset": "bvmap",
+      "coastalFill": "bvmap-koicha-hokkaido z13 land/water below the detail order; bvmap z7 land/water south of regional source edge"
+    },
+    "9": {
+      "zoom": 11,
+      "dataset": "bvmap",
+      "coastalFill": "bvmap-koicha-hokkaido z13 land/water below the detail order; bvmap z7 land/water south of regional source edge"
+    },
+    "10": {
+      "zoom": 12,
+      "dataset": "bvmap",
+      "coastalFill": "bvmap-koicha-hokkaido z13 land/water below the detail order; bvmap z7 land/water south of regional source edge"
+    },
+    "11": {
+      "zoom": 13,
+      "dataset": "bvmap-koicha-hokkaido"
+    }
+  }
+}
