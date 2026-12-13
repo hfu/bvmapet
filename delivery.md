@@ -6,9 +6,8 @@ libre と ortho は stars の Martin に HEALPix の `order/ix/iy` を指定し�
 タイルを取得する。Y は反転しない。URL のクエリー文字列と Martin の
 TileJSON の bounds は使わない。HTTP 204 は空セルとして扱う。
 
-北海道は face 1 の MLT v1、昭和基地は face 8 の MVT。北海道のカタログ上限は
-order 11。stars で同じソース ID の完成束への差し替えを確認したあと、
-`src/regions.js` と両ビューアのカタログを order 14 に更新して再ビルドする。
+北海道は face 1 の MLT v1、昭和基地は face 8 の MVT。北海道は order 2〜14 の完成束を配信する。stars のソース ID とタイル URL は
+差し替え前と同じ。利用可能な order はサイト側のカタログで指定する。
 
 `sw.js` は以前のブラウザに登録されたサービスワーカーを退役させるために残す。
 

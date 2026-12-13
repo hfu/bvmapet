@@ -1,6 +1,6 @@
 {
-  "made": "2026-12-12T23:46:41.441182Z",
-  "source": "face 1 (Hokkaido: Sapporo, Soya, Etorofu): bvmap-koicha (dwg7, processed from GSI optimal_bvmap), orders 11/12/13/14 at Order = Z - 2, source-tile-boundary fragments stitched before cell assignment, coverage is a union of 8 boxes (Sapporo 141.28925,43.02363,141.41235,43.11357; Wakkanai-Cape Soya 141.58,45.36,141.98,45.55; Rishiri 141.10,45.05,141.38,45.27; Rebun 140.98,45.25,141.10,45.48; Etorofu 146.80,44.42,147.25,44.90 / 147.10,44.80,147.70,45.20 / 147.55,45.10,148.15,45.42 / 148.00,45.32,148.78,45.58), empty (sea) cells not baked; face 8 (Syowa Station): GSI Antarctic topographic vector data mapped to the bvmap schema (see syowa.md)",
+  "made": "2026-12-13T17:33:09.222455+00:00",
+  "source": "Hokkaido (face 1): bvmap and bvmap-koicha-hokkaido. Syowa Station (face 8): GSI Antarctic topographic vector data.",
   "layers": [
     "AdmArea",
     "AdmBdry",
@@ -38,14 +38,14 @@
     {
       "face": 1,
       "file": "equaltiles-hokkaido-face1.mltv1.pmtiles",
-      "tiles": 17748,
-      "bytes": 439083550,
-      "sha256": "e507420e65fb64040668744e2778f7fc8cfd29d8abefd8bb0857e0115f316aee",
-      "maxOrder": 11,
+      "bytes": 3130937083,
+      "tiles": 954952,
+      "sha256": "b8ed764e9c668972186af55dbdcf96e2e20c391ab69cdc0c0b780b44155f1228",
       "tileCompression": "none",
       "tileUrl": "https://stars.optgeo.org/equaltiles-hokkaido-face1.mltv1/{z}/{x}/{y}",
       "encoding": "mlt",
-      "minOrder": 2
+      "minOrder": 2,
+      "maxOrder": 14
     },
     {
       "face": 8,
@@ -58,7 +58,7 @@
       "minOrder": 11
     }
   ],
-  "tiles": 17856,
-  "bytes": 440710528,
+  "tiles": 955060,
+  "bytes": 3132564061,
   "delivery": "Martin serves native HEALPix order/ix/iy from the archive for each face."
 }

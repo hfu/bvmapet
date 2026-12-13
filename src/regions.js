@@ -19,12 +19,12 @@ export const REGIONS = [
 				file: "equaltiles-hokkaido-face1.mltv1.pmtiles",
 				tileUrl: "https://stars.optgeo.org/equaltiles-hokkaido-face1.mltv1/{z}/{x}/{y}",
 				encoding: "mlt",
-				tiles: 17748,
-				bytes: 439083550,
+				tiles: 954952,
+				bytes: 3130937083,
 			},
 		],
 		minOrder: 2,
-		maxOrder: 11,
+		maxOrder: 14,
 		libreMinZoom: 3,
 		areas: [
 			{
