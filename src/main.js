@@ -34,7 +34,7 @@
 import { createGlobe } from "@ortho-earth/globe";
 import { bvmapStyle } from "./bvmap-style.js";
 import { initCard } from "./card.js";
-import { fetchNightskyStyle } from "./libre/nightsky.js";
+import { fetchNightskyStyle, orthoNightskyLayers } from "./libre/nightsky.js";
 import {
 	resolveRegion,
 	clearRegionFromUrl,
@@ -125,7 +125,7 @@ for (const [name, button] of Object.entries(styleButtons)) {
 }
 const background = nightsky?.layers.find((layer) => layer.type === "background");
 const equalTilesStyle = nightsky ? {
-	layers: nightsky.layers.filter((layer) => layer.source === "bvmap" && layer["source-layer"]),
+	layers: orthoNightskyLayers(nightsky),
 	schema: bvmapStyle.schema,
 } : bvmapStyle;
 

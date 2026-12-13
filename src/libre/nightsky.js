@@ -74,6 +74,23 @@ export async function fetchNightskyStyle() {
 	return style;
 }
 
+export function orthoNightskyLayers(style) {
+	const hasWidth = ["any", ["has", "vt_width"], ["has", "vt_rnkwidth"]];
+	return style.layers.filter((layer) => layer.source === "bvmap" && layer["source-layer"])
+		.map((layer) => {
+			if (layer.type !== "line" || layer["source-layer"] !== "RdCL" || !layer.paint)
+				return layer;
+			// Ortho evaluates paint at the source order + 3. Keep roads
+			// without a recorded width legible as thin lines at every order.
+			const paint = { ...layer.paint };
+			if (paint["line-width"] !== undefined)
+				paint["line-width"] = ["case", hasWidth, paint["line-width"], ["min", paint["line-width"], 2.5]];
+			if (paint["line-gap-width"] !== undefined)
+				paint["line-gap-width"] = ["case", hasWidth, paint["line-gap-width"], 0];
+			return { ...layer, paint };
+		});
+}
+
 export async function buildNightskyStyle(url, attribution, minzoom) {
 	const style = await fetchNightskyStyle();
 	const original = style.sources?.bvmap ?? {};
