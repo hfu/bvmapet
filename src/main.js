@@ -18,18 +18,8 @@
 // instrument line may lag until reload — to be checked on a
 // real device.
 //
-// The bundle archive is hosted on stars (the owner's Raspberry
-// Pi) at depot.optgeo.org since 2026-12-11. This engine's catalog
-// contract (createHpxVtSource) fetches <base>/index.json and then
-// <base>/<file> with a bare filename, so it cannot name the depot
-// URL directly: the catalog stays on this site under ../bundle/,
-// and a service worker (../sw.js, scope = the site root) proxies
-// the archive requests it names to depot, passing Range through.
-// The libre edition reads depot directly and needs no worker.
-// Nothing here waits on the network before createGlobe except
-// that worker's registration: the attribution is a constant, not
-// a fetch (a lesson from tet, where reading a catalog for its
-// attribution text delayed engine startup).
+// The local catalog lists a Martin tile URL for each HEALPix face.
+// Ortho reads that face in its native coordinates.
 
 import { createGlobe } from "@ortho-earth/globe";
 import { bvmapStyle } from "./bvmap-style.js";
@@ -71,39 +61,6 @@ function regionAttribution() {
 		: region.attribution;
 	return `${credit} · EqualTiles / ortho-earth`;
 }
-
-// Register the tile-delivery service worker and wait until it
-// controls this page, so the engine's Range requests for
-// bundle/equaltiles-hokkaido-face1.pmtiles are proxied to depot.
-// Resolves false when service workers are unavailable; the globe then
-// starts anyway and the bundle simply does not load.
-async function prepareDelivery() {
-	if (!("serviceWorker" in navigator)) return false;
-	try {
-		await navigator.serviceWorker.register("../sw.js");
-		await navigator.serviceWorker.ready;
-		if (navigator.serviceWorker.controller) return true;
-		await new Promise((resolve) => {
-			const timer = setTimeout(resolve, 3000);
-			navigator.serviceWorker.addEventListener(
-				"controllerchange",
-				() => {
-					clearTimeout(timer);
-					resolve();
-				},
-				{ once: true },
-			);
-		});
-		return !!navigator.serviceWorker.controller;
-	} catch {
-		return false;
-	}
-}
-
-const delivered = await prepareDelivery();
-if (!delivered)
-	console.warn("[bvmapet] service worker not controlling; bundle archive requests will not be proxied to depot");
-boot?.step("delivery");
 
 let nightsky = null;
 if (requestedNightsky) {

@@ -4,22 +4,9 @@
 // Both editions import this module; no region is hard-coded in
 // edition code.
 //
-// Shape: a region is one data product (one or more face archives
-// on depot) with one or more named areas — the initial-view
-// candidates the switcher offers. A region whose bundle covers
-// several separated places (the hokkaido bundle: Sapporo, Soya
-// and Etorofu in one archive) is one entry with several
-// areas, not several regions. A region spanning several HEALPix
-// faces lists several bundles; readers dispatch by face.
-//
-// Relation to bundle/index.json: that file is the ortho engine's
-// catalog contract (createHpxVtSource fetches <base>/index.json,
-// then <base>/<file> with a bare filename; sw.js proxies those
-// names to depot). It stays as it is. This catalog is the site's
-// own; scripts/build.mjs checks the two agree on every bundle's
-// face, file name and depot URL, and fails the build if they
-// drift. When a bundle is republished under a versioned name
-// (see delivery.md), update both.
+// Each region lists the Martin tile sources for its HEALPix faces
+// and the initial views offered by the switcher. The build checks
+// these sources against the catalogs read by libre and ortho.
 
 export const REGIONS = [
 	{
@@ -30,7 +17,8 @@ export const REGIONS = [
 			{
 				face: 1,
 				file: "equaltiles-hokkaido-face1.mltv1.pmtiles",
-				url: "https://depot.optgeo.org/equaltiles-hokkaido-face1.mltv1.pmtiles",
+				tileUrl: "https://stars.optgeo.org/equaltiles-hokkaido-face1.mltv1/{z}/{x}/{y}",
+				encoding: "mlt",
 				tiles: 17748,
 				bytes: 439083550,
 			},
@@ -93,7 +81,8 @@ export const REGIONS = [
 			{
 				face: 8,
 				file: "equaltiles-syowa-face8.pmtiles",
-				url: "https://depot.optgeo.org/equaltiles-syowa-face8.pmtiles",
+				tileUrl: "https://stars.optgeo.org/equaltiles-syowa-face8/{z}/{x}/{y}",
+				encoding: "mvt",
 				tiles: 108,
 				bytes: 1626978,
 			},

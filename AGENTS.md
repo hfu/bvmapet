@@ -36,7 +36,7 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
   switcher UI is built from
   the catalog. `scripts/build.mjs` fails the build if the
   catalog and `public/bundle/index.json` (the ortho engine's
-  catalog contract) disagree on face/file/URL.
+  catalog contract) disagree on face, Martin tile URL, encoding, or order range.
 - `src/libre/equaltiles.js` configures `maplibre-gl-equaltiles`.
   The editorial shift and latitude correction are in `src/concentration.js`;
   `src/libre/shift-style.js` applies the same shift to the style.
@@ -44,7 +44,7 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
 - `public/bundle/` — the bundle catalog (`index.json`) for the
   ortho engine, plus the unreferenced base64 parts from the
   pre-depot delivery (see Delivery). `public/sw.js` — the
-  delivery service worker (depot proxy for both editions).
+  retirement script for the legacy delivery service worker.
   The build copies both into `docs/`.
 - `scripts/build.mjs` — `npm run build` builds both editions and
   assembles `docs/`.
@@ -101,32 +101,14 @@ Bake rules (production is `tools/bake.mjs`; see
   seam-edge accounting (remaining seam edges = fetch-range
   edge + rounding mismatches only).
 
-## Delivery: stars (depot.optgeo.org) since 2026-12-11
+## Delivery on stars
 
-The archives are hosted on stars, the owner's Raspberry Pi:
-`https://depot.optgeo.org/equaltiles-hokkaido-face1.pmtiles`
-(86,873,668 B) and `…/equaltiles-syowa-face8.pmtiles`
-(1,626,978 B), each with a `<name>.manifest.json` beside it
-(SHA-256, bytes, order range, attribution). Depot answers Range
-206 with CORS `*`. Decision record and update rules:
-[delivery.md](delivery.md).
-
-- Both editions resolve archives via site-local indexes and the
-  shared `sw.js` Range proxy. Ortho uses `public/bundle/index.json`;
-  libre uses `public/bundle/<region>/index.json` and the upstream
-  reader. Keep the face filenames and order ranges in sync.
-- **Update rule**: never replace an archive under the same name
-  (depot allows up to 4 h of cache; mixed old/new Ranges would
-  corrupt reads). Publish changed content under a versioned
-  name, `equaltiles-<region>-face<N>-<sha256 first 8>.pmtiles`,
-  then point `src/regions.js`, `index.json`, and `public/sw.js`
-  at it and rebuild. Publishing itself is done on
-  the owner's Mac / stars side from a bundle + manifest pair;
-  this repository only references the result.
-- The base64 parts (`face1.pmtiles.b64-0..4` in `public/bundle/`
-  and `docs/bundle/`, manifest `face1.pmtiles.parts.json`) are
-  the pre-depot delivery. Nothing reads them; they remain only
-  because the push path cannot delete files.
+Both editions use Martin on `stars.optgeo.org`. Their site-local
+catalogs identify each face, tile URL template, available order range
+and encoding. Send `order/ix/iy` as-is and treat HTTP 204 as an empty
+cell. Keep the catalogs and `src/regions.js` in sync. Keep the
+Hokkaido catalog capped at the order currently served by Martin.
+See [delivery.md](delivery.md).
 
 ## Build and push
 
@@ -139,7 +121,7 @@ Pushing is by snapshot (`github push-files` with a paths
 manifest; see the connector's snapshot-push procedure). Practical
 limits: ~5.27 MB per file, 16 MiB and 2,000 files per call, UTF-8
 text only, no deletions. (Bundle replacement no longer goes
-through this path — archives publish to depot; see Delivery.)
+through this path — archives are configured on stars; see Delivery.)
 Record each
 confirmed commit in the adjacent sync record
 (`../bvmapet.muse-github-snapshot-sync.json`), never inside the

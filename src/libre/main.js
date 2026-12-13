@@ -4,7 +4,6 @@
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { concentrationShift, latitudeCorrection, DEFAULT_SHIFT } from "../concentration.js";
-import { prepareDelivery } from "../tile-delivery.js";
 import { createEqualTilesReader } from "./equaltiles.js";
 import { buildLibreStyle } from "./style.js";
 import { buildNightskyStyle } from "./nightsky.js";
@@ -62,7 +61,6 @@ function effectiveShift() {
 	return shift + latitudeCorrection(centreLatitude);
 }
 
-const deliveryReady = await prepareDelivery();
 const reader = createEqualTilesReader(maplibregl);
 reader.setOrder(region, effectiveShift(), centreLatitude);
 const minimumZoom = () => region.libreMinZoom ?? 12;
@@ -143,8 +141,6 @@ map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
 // --- Style switching (card buttons + ?style=) ---
 
 const styleNote = document.getElementById("stylenote");
-if (!deliveryReady && styleNote)
-	styleNote.textContent = "The tile delivery worker is unavailable. Reload the page to try again.";
 const styleButtons = {
 	bvmapet: document.getElementById("style-bvmapet"),
 	nightsky: document.getElementById("style-nightsky"),
@@ -188,7 +184,7 @@ async function switchStyle(name) {
 		}
 	}
 	activeStyle = name;
-	if (styleNote && deliveryReady) styleNote.textContent = "";
+	if (styleNote) styleNote.textContent = "";
 	applyShiftedStyle();
 	markActiveStyle();
 }

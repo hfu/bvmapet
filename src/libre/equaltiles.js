@@ -5,6 +5,8 @@ const bundleUrl = (region) => new URL(`../bundle/${region.id}`, document.baseURI
 
 export function createEqualTilesReader(maplibregl) {
 	const protocol = new Protocol({
+		workers: 1,
+		createWorker: () => new Worker(new URL("./equaltiles-worker.js", import.meta.url), { type: "module" }),
 		stitchFeatures: true,
 		prefetch: false,
 		parallelTiles: 8,

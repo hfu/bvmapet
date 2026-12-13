@@ -1,6 +1,8 @@
-// Temporary compatibility for the locked ortho-earth core. Apply at build
-// time in both the page and tile workers until its EqualTiles reader selects
-// the PMTiles encoding and honors per-face maximum orders.
+// Apply the site’s Martin transport in the page and ortho's tile workers.
+import { fileURLToPath } from "node:url";
+
+const martinReader = fileURLToPath(new URL("../src/martin-tiles.js", import.meta.url));
+
 export function orthoEqualTiles() {
 	const patch = (code, before, after, file) => {
 		const position = code.indexOf(before);
@@ -17,29 +19,42 @@ export function orthoEqualTiles() {
 			const file = id.split("/").at(-1);
 			if (file === "healpix-vt-src.js") {
 				code = patch(code,
-					"import { fetchPMTilesAt, pmtilesParallelRanges }",
-					"import { fetchPMTilesAt, pmtilesInfo, pmtilesParallelRanges }", file);
-				code = patch(code,
-					"const raw = async (order, npix, signal) => {",
-					"const read = async (order, npix, signal) => {", file);
-				code = patch(code,
-					"return url ? fetchPMTilesAt(url, order, c.ix, c.iy, signal) : null;",
-					"return url ? { url, bytes: await fetchPMTilesAt(url, order, c.ix, c.iy, signal) } : null;", file);
-				return patch(code, `    const tile = async (order, npix, signal, need) => {
+					'import { fetchPMTilesAt, pmtilesParallelRanges } from "./pmtiles-src.js";',
+					`import { readMartinTile } from ${JSON.stringify(martinReader)};`, file);
+				code = patch(code, `        const ver = (f) => encodeURIComponent(\`\${index.made ?? ""}-\${f.bytes ?? 0}\`);
+        const files = new Map(index.faces.map(f => [f.face, \`pmtiles://\${base}\${f.file}?v=\${ver(f)}\`]));
+        for (const u of files.values())
+            pmtilesParallelRanges(u); // Range を同時に引く（Chrome が同じ URL の Range を 1 本ずつにする件・pmtiles-src.ts）
+        return { index, files };`, `        return { index, sources: new Map(index.faces.map(face => [face.face, face])) };`, file);
+				return patch(code, `    const raw = async (order, npix, signal) => {
+        const { index, files } = await load();
+        if (order < index.minOrder || order > index.maxOrder)
+            return null;
+        const c = cellOf(order, npix, cell), url = files.get(c.face); // await の前に読み切る（cell は使い回し）
+        return url ? fetchPMTilesAt(url, order, c.ix, c.iy, signal) : null;
+    };
+    const tile = async (order, npix, signal, need) => {
         const b = await raw(order, npix, signal);
         if (!b)
             return { __empty: true };
         await loadTileFormat("mvt");
         return decodeTile(b, need, "mvt");
-    };`, `    const raw = async (order, npix, signal) => (await read(order, npix, signal))?.bytes ?? null;
+    };`, `    const read = async (order, npix, signal) => {
+        const { sources } = await load();
+        const { face, ix, iy } = cellOf(order, npix, cell);
+        const source = sources.get(face);
+        if (!source || order < source.minOrder || order > source.maxOrder)
+            return null;
+        const bytes = await readMartinTile(source, order, ix, iy, signal);
+        return bytes ? { bytes, encoding: source.encoding } : null;
+    };
+    const raw = async (order, npix, signal) => (await read(order, npix, signal))?.bytes ?? null;
     const tile = async (order, npix, signal, need) => {
         const result = await read(order, npix, signal);
-        if (!result?.bytes)
+        if (!result)
             return { __empty: true };
-        const { tileType } = await pmtilesInfo(result.url);
-        const encoding = tileType === "unknown" ? "mvt" : tileType;
-        await loadTileFormat(encoding);
-        return decodeTile(result.bytes, need, encoding);
+        await loadTileFormat(result.encoding);
+        return decodeTile(result.bytes, need, result.encoding);
     };`, file);
 			}
 			if (file === "healpix-vt-flow.js")

@@ -8,7 +8,7 @@ read by two different engines. No tile server, no API key.
 ## Regions
 
 The site's region catalog is `src/regions.js` — name, bundle
-URL(s) on depot, face, order range, initial views (a region may
+Martin tile URLs, face, order range, initial views (a region may
 hold several named areas), and attribution per region. Both
 editions switch regions in the card and by `?region=` (areas by
 `?area=`); no region is hard-coded in edition code.
@@ -83,23 +83,12 @@ reader cost, the concentration concept, the Syowa Station case
 
 ## How the bundle travels
 
-Since 2026-12-11 the archives are hosted on **stars**, the
-owner's Raspberry Pi, at depot.optgeo.org:
-`equaltiles-hokkaido-face1.pmtiles` (86,873,668 B) and
-`equaltiles-syowa-face8.pmtiles` (1,626,978 B, the Syowa Station
-bundle of [syowa.md](syowa.md)), each with a
-`<name>.manifest.json` beside it. Depot answers HTTP Range with
-CORS, so both readers fetch only the cells they draw.
-
-Both editions read site-local indexes. Ortho reads
-`docs/bundle/index.json`; libre reads a separate index for each
-region under `docs/bundle/`. The site-scoped `sw.js` forwards
-archive Range requests to depot. Before 2026-12-11 the
-archive travelled as base64 text parts reassembled by that
-worker, because this repository's push path carries UTF-8 text
-only; the parts remain in the repository, unreferenced, because
-the push path cannot delete files. Decision record:
-[delivery.md](delivery.md).
+Both editions read individual EqualTiles cells from Martin at
+`stars.optgeo.org`. The tile URL uses the native HEALPix address
+`order/ix/iy` with Y up. Ortho uses `docs/bundle/index.json`.
+Libre uses the region indexes under `docs/bundle/` and reprojects
+the requested cells to Mercator in a worker.
+[Delivery and update procedure](delivery.md).
 
 ## Build
 

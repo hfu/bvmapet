@@ -3,10 +3,8 @@
 //   docs/index.html   the entry page (repo-root index.html)
 //   docs/ortho/       the ortho edition (vite.config.js)
 //   docs/libre/       the libre edition (vite.libre.config.js)
-//   docs/sw.js        the tile-delivery service worker (site-root scope;
-//                     proxies ortho archive requests to depot.optgeo.org)
-//   docs/bundle/      the bundle catalog index.json (public/bundle/);
-//                     archives themselves live on depot since 2026-12-11
+//   docs/sw.js        retires the older site worker
+//   docs/bundle/      the site catalogs for Martin tile delivery
 //
 // The two vite builds own their own subdirectories; this script
 // runs them and then copies the site-root statics.
@@ -18,24 +16,29 @@ import { REGIONS } from "../src/regions.js";
 
 // Catalog consistency: src/regions.js is the site's region
 // catalog; public/bundle/index.json is the ortho engine's
-// catalog contract. They must name the same bundles (face, file,
-// depot URL) — fail the build rather than ship a drift.
+// catalog contract. Both editions must use the same tiles for each face.
 {
 	const engine = JSON.parse(readFileSync("public/bundle/index.json", "utf8"));
-	const key = (b) => `${b.face} ${b.file} ${b.url}`;
+	const key = ({ face, tileUrl, encoding }) => {
+		if (!/^https:\/\/stars\.optgeo\.org\/[^/?#]+\/\{z\}\/\{x\}\/\{y\}$/.test(tileUrl)
+			|| !["mlt", "mvt"].includes(encoding)) {
+			throw new Error(`Invalid Martin source for face ${face}`);
+		}
+		return `${face} ${tileUrl} ${encoding}`;
+	};
 	const fromRegions = REGIONS.flatMap((r) => r.bundles).map(key).sort();
 	const fromEngine = engine.faces.map(key).sort();
 	for (const region of REGIONS) {
 		const index = JSON.parse(readFileSync(`public/bundle/${region.id}/index.json`, "utf8"));
-		const files = (bundles) => bundles.map((b) => `${b.face} ${b.file}`).sort();
+		const files = (bundles) => bundles.map(key).sort();
 		if (JSON.stringify(files(index.faces)) !== JSON.stringify(files(region.bundles))
 			|| index.minOrder !== region.minOrder || index.maxOrder !== region.maxOrder) {
 			throw new Error(`libre bundle index disagrees with regions.js for ${region.id}`);
 		}
 		for (const bundle of region.bundles) {
 			const face = engine.faces.find((entry) => key(entry) === key(bundle));
-			if (face && (face.maxOrder ?? engine.maxOrder) !== region.maxOrder)
-				throw new Error(`ortho bundle maxOrder disagrees with regions.js for ${region.id}`);
+			if (face && (face.minOrder !== region.minOrder || face.maxOrder !== region.maxOrder))
+				throw new Error(`ortho bundle order range disagrees with regions.js for ${region.id}`);
 		}
 	}
 

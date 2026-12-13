@@ -1,6 +1,18 @@
 # 配信方式
 
-## 決定：Pi 配信（depot.optgeo.org）を採用（2026-12-11）
+## 現行方式（2026-12-14）
+
+libre と ortho は stars の Martin に HEALPix の `order/ix/iy` を指定して
+タイルを取得する。Y は反転しない。URL のクエリー文字列と Martin の
+TileJSON の bounds は使わない。HTTP 204 は空セルとして扱う。
+
+北海道は face 1 の MLT v1、昭和基地は face 8 の MVT。北海道のカタログ上限は
+order 11。stars で同じソース ID の完成束への差し替えを確認したあと、
+`src/regions.js` と両ビューアのカタログを order 14 に更新して再ビルドする。
+
+`sw.js` は以前のブラウザに登録されたサービスワーカーを退役させるために残す。
+
+## 旧方式の記録（2026-12-11）
 
 Fujimura の決定により、束の配信は自前配信（stars、Raspberry
 Pi）へ移行した。2026-12-11 に次の2束を公開済みである。

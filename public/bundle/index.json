@@ -40,21 +40,25 @@
       "file": "equaltiles-hokkaido-face1.mltv1.pmtiles",
       "tiles": 17748,
       "bytes": 439083550,
-      "url": "https://depot.optgeo.org/equaltiles-hokkaido-face1.mltv1.pmtiles",
       "sha256": "e507420e65fb64040668744e2778f7fc8cfd29d8abefd8bb0857e0115f316aee",
       "maxOrder": 11,
-      "tileCompression": "none"
+      "tileCompression": "none",
+      "tileUrl": "https://stars.optgeo.org/equaltiles-hokkaido-face1.mltv1/{z}/{x}/{y}",
+      "encoding": "mlt",
+      "minOrder": 2
     },
     {
       "face": 8,
       "file": "equaltiles-syowa-face8.pmtiles",
       "tiles": 108,
       "bytes": 1626978,
-      "url": "https://depot.optgeo.org/equaltiles-syowa-face8.pmtiles",
-      "maxOrder": 14
+      "maxOrder": 14,
+      "tileUrl": "https://stars.optgeo.org/equaltiles-syowa-face8/{z}/{x}/{y}",
+      "encoding": "mvt",
+      "minOrder": 11
     }
   ],
   "tiles": 17856,
   "bytes": 440710528,
-  "delivery": "Archives are hosted on stars at depot.optgeo.org (published 2026-12-11); this catalog stays on the site and sw.js proxies the archive requests to depot. Manifests: <name>.manifest.json next to each archive on depot."
+  "delivery": "Martin serves native HEALPix order/ix/iy from the archive for each face."
 }
