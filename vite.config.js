@@ -1,18 +1,15 @@
 import { defineConfig } from "vite";
-import { viteSingleFile } from "vite-plugin-singlefile";
 import { orthoEqualTiles } from "./scripts/ortho-equaltiles.mjs";
 
-// The ortho edition: the @ortho-earth/globe app, built as one
-// self-contained docs/ortho/index.html (the page's JS and CSS
-// inlined). The globe engine's worker scripts and lazy chunks cannot
-// be inlined and are emitted as separate .js files next to it.
-// The bundle and the service worker live at the site root (docs/)
+// Keep the entry page, engine and workers in separate files so lazy
+// assets can be fetched on demand and reused across navigations.
+// Catalogs and the legacy service-worker retirement script live at the site root
 // and are copied there by scripts/build.mjs, so this build must not
 // copy public/ into docs/ortho/ — publicDir is only for `vite dev`.
 export default defineConfig(({ command }) => ({
 	root: "ortho",
 	base: "./",
-	plugins: [orthoEqualTiles(), viteSingleFile()],
+	plugins: [orthoEqualTiles()],
 	resolve: {
 		alias: [{ find: "#tile-formats", replacement: "@ortho-earth/core/tileformats-mlt" }],
 	},
@@ -22,7 +19,7 @@ export default defineConfig(({ command }) => ({
 		target: "es2022",
 		outDir: "../docs/ortho",
 		emptyOutDir: true,
-		assetsInlineLimit: 100000000,
+		assetsInlineLimit: 0,
 		chunkSizeWarningLimit: 100000,
 	},
 }));
