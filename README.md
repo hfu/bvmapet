@@ -102,14 +102,11 @@ Sources: `index.html` at the root is the entry page; `ortho/` and
 (the adapter is `src/hpx-source/`, with its own README).
 Agents working here: see [AGENTS.md](AGENTS.md).
 
-The local migration candidate uses the adjacent
-`maplibre-gl-equaltiles` checkout on `bvmapet/site-preview-latest` at
-`357ce2e`. Its build includes the runtime order offset and stitching
-changes. Build that package before installing bvmapet.
+The libre build fetches and builds the upstream EqualTiles source at the
+commit pinned in `scripts/equaltiles-dependency.mjs`. It reuses the result
+under `node_modules/.cache`. A clean build needs Git and network access.
 
 ```sh
-npm --prefix ../maplibre-gl-equaltiles ci
-npm --prefix ../maplibre-gl-equaltiles run build
 npm ci
 npm run build   # builds both editions and assembles docs/
 npm run dev     # ortho edition, local development server

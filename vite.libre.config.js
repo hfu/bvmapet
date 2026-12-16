@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { prepareEqualTiles } from "./scripts/equaltiles-dependency.mjs";
 
 // The libre edition: the MapLibre GL JS app, built to
 // docs/libre/ as a conventional vite build (index.html + assets;
@@ -9,6 +10,7 @@ import { defineConfig } from "vite";
 export default defineConfig(({ command }) => ({
 	root: "libre",
 	base: "./",
+	resolve: { alias: { "maplibre-gl-equaltiles": prepareEqualTiles() } },
 	publicDir: command === "serve" ? "../public" : false,
 	worker: { format: "es" },
 	// The v6 module locates its worker relative to its own URL.
