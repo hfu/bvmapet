@@ -32,8 +32,10 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
   which replaced the sapporo region 2026-12-11).
   `?region=` / `?area=` are initial-view shortcuts, removed
   from the URL once the view is decided (the hash carries it
-  from then on; the switcher never writes them); the
-  switcher UI is built from
+  from then on). The libre edition keeps `?region=` for a
+  non-default dataset so its scale URL reopens the same map.
+  It accepts the old zoom hashes and writes `#S…` through
+  ScaleHash. The switcher UI is built from
   the catalog. `scripts/build.mjs` fails the build if the
   catalog and `public/bundle/index.json` (the ortho engine's
   catalog contract) disagree on face, Martin tile URL, encoding, or order range.

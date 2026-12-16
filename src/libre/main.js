@@ -2,6 +2,7 @@
 // selection, the continuous concentration shift and style evaluation
 // belong to this app. See concentration.md for the order correspondence.
 import * as maplibregl from "maplibre-gl";
+import { attachScaleHash } from "maplibre-gl-scale-hash";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { concentrationShift, latitudeCorrection, DEFAULT_SHIFT } from "../concentration.js";
 import { createEqualTilesReader } from "./equaltiles.js";
@@ -11,13 +12,50 @@ import { shiftStyle } from "./shift-style.js";
 import { initCard } from "../card.js";
 import {
 	resolveRegion,
-	clearRegionFromUrl,
+	DEFAULT_REGION_ID,
+	REGIONS,
 	buildRegionSwitcher,
 } from "../regions.js";
 
 const initialSearch = new URLSearchParams(location.search);
-let { region, area } = resolveRegion(location.search);
+
+function cameraHash(hash) {
+	if (!hash.startsWith("#map=")) return hash;
+	const view = new URLSearchParams(hash.slice(1)).get("map");
+	return view ? `#${view}` : hash;
+}
+
+function initialRegion() {
+	if (initialSearch.has("region") || initialSearch.has("area"))
+		return resolveRegion(initialSearch);
+	const [, lat, lng] = cameraHash(location.hash).slice(1).split("/");
+	if (!lat || !lng || !Number.isFinite(+lat) || !Number.isFinite(+lng) ||
+		Math.abs(+lat) > 90 || Math.abs(+lng) > 180)
+		return resolveRegion(initialSearch);
+
+	// Old shared links can carry only a camera hash. Start with the
+	// region whose catalog view is closest to that camera center.
+	const center = new maplibregl.LngLat(+lng, +lat);
+	let closest = { ...resolveRegion(initialSearch), distance: Infinity };
+	for (const region of REGIONS) {
+		for (const area of region.areas) {
+			const distance = center.distanceTo(maplibregl.LngLat.convert(area.center));
+			if (distance < closest.distance) closest = { region, area, distance };
+		}
+	}
+	return closest;
+}
+
+let { region, area } = initialRegion();
 initCard();
+
+function syncRegionUrl() {
+	const url = new URL(location.href);
+	url.searchParams.delete("area");
+	if (region.id === DEFAULT_REGION_ID) url.searchParams.delete("region");
+	else url.searchParams.set("region", region.id);
+	if (url.href !== location.href) history.replaceState(history.state, "", url);
+}
 
 // The attribution the styles carry: the region's data
 // attribution from the catalog, plus this reader's name.
@@ -122,19 +160,28 @@ const map = new maplibregl.Map({
 	zoom: area.libreZoom,
 	minZoom: minimumZoom(),
 	maxZoom: 18,
-	hash: "map", // #map=zoom/lat/lng; a hash in the URL wins over ?area=
+	hash: false,
 	attributionControl: { compact: true },
 });
-// A #map= hash in the URL overrides the area's initial view
-// (MapLibre applies it in the constructor), so take the
-// latitude correction's starting point from where the map
-// actually opened, not from the area.
+// Accept bvmapet's named MapLibre hash as well as ordinary zoom hashes.
+// ScaleHash first applies the incoming camera, then writes the scale URL.
+function normalizeLegacyHash() {
+	const hash = cameraHash(location.hash);
+	if (hash !== location.hash) history.replaceState(history.state, "", hash);
+}
+normalizeLegacyHash();
+window.addEventListener("hashchange", normalizeLegacyHash);
+if (!location.hash) {
+	const { lat, lng } = map.getCenter();
+	history.replaceState(history.state, "", `#${map.getZoom()}/${lat}/${lng}`);
+}
+attachScaleHash(map);
+map.once("remove", () => window.removeEventListener("hashchange", normalizeLegacyHash));
+
 centreLatitude = map.getCenter().lat;
 reader.setOrder(region, effectiveShift(), centreLatitude);
 applyShiftedStyle(true);
-// The ?region= / ?area= shortcut has done its work; the hash
-// carries the view from here.
-clearRegionFromUrl();
+syncRegionUrl();
 map.addControl(new maplibregl.NavigationControl(), "top-right");
 map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
 
@@ -330,6 +377,7 @@ const regionSwitcher = buildRegionSwitcher(
 			markConcentration();
 			applyShiftedStyle(true);
 			regionSwitcher.update(region, area);
+			syncRegionUrl();
 		},
 	},
 );

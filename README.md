@@ -55,6 +55,11 @@ editions switch regions in the card and by `?region=` (areas by
   The hand-written bvmapet style and dwg7's **bvmap-koicha-nightsky**
   are both available, with Japanese glyphs and sprites for nightsky
   served by stars.optgeo.org.
+  The libre edition writes camera links as scale denominators, for example
+  `#S25000/43.0621/141.3544`. Existing `#map=zoom/lat/lng` and
+  `#zoom/lat/lng` links apply the saved zoom and then rewrite the URL.
+  Libre keeps the non-default region in the URL so a shared view
+  reopens with the same dataset.
 
 ## Concentration （濃度）
 
