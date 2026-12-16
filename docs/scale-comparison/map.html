@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>読み込んだタイルの段</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: grid; grid-template-rows: auto minmax(0, 1fr); color: #172c36; font: 16px system-ui, sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 10px; padding: 7px 14px; background: #edf3f7; }
+header[data-source="equaltiles"] { background: #deefe8; }
+#provider { font-weight: 650; }
+output { font: 650 clamp(23px, 4.2vw, 38px)/1.15 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+output[data-state="loading"], output[data-state="error"] { font-size: 17px; }
+#map { position: relative; }
+</style>
+  <script type="module" crossorigin src="./assets/map-BCgqh1u1.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/map--S9olhOP.css">
+</head>
+<body>
+<header><span id="provider"></span><output id="level" aria-live="polite" data-state="loading">取得中…</output></header>
+<div id="map" aria-label="地図"></div>
+</body>
+</html>

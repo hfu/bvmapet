@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>縮尺 1:25,000 で比べる 那覇と札幌 | bvmapet</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #172c36; font: 17px system-ui, sans-serif; }
+main { max-width: 1920px; margin: 0 auto; height: 100dvh; min-height: 720px; padding: clamp(16px, 2.3vw, 44px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(30px, 4vw, 66px); line-height: 1.16; letter-spacing: -.035em; }
+header p { margin-top: 8px; color: #344b56; font-size: clamp(15px, 1.2vw, 22px); }
+code { font: 600 1em ui-monospace, monospace; }
+.comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto repeat(2, minmax(180px, 1fr)); gap: 11px 20px; }
+h2 { color: #243b46; font-size: clamp(22px, 1.8vw, 34px); }
+iframe { display: block; border: 1px solid #c4d1d4; border-radius: 9px; width: 100%; height: 100%; background: #f5f8f8; }
+footer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 18px; color: #344b56; font-size: clamp(13px, 1vw, 17px); }
+a { color: #155d74; }
+@media (max-width: 650px) {
+  main { height: auto; min-height: 100dvh; }
+  .comparison { grid-template-rows: auto repeat(2, 255px); column-gap: 8px; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>縮尺 1:25,000 で比べる 那覇と札幌</h1>
+  <p><code>S25000</code> · 画面中心の横方向は両都市とも 7 m/CSS px（標準描画画素 0.28 mm）</p>
+</header>
+<section class="comparison" aria-label="実際に読み込んだタイルの段">
+  <h2>那覇</h2><h2>札幌</h2>
+  <iframe title="那覇・地理院 z/x/y" src="./map.html?city=naha&amp;source=gsi#S25000/26.2124/127.6809"></iframe>
+  <iframe title="札幌・地理院 z/x/y" src="./map.html?city=sapporo&amp;source=gsi#S25000/43.0621/141.3544"></iframe>
+  <iframe title="那覇・EqualTiles" src="./map.html?city=naha&amp;source=equaltiles#S25000/26.2124/127.6809"></iframe>
+  <iframe title="札幌・EqualTiles" src="./map.html?city=sapporo&amp;source=equaltiles#S25000/43.0621/141.3544"></iframe>
+</section>
+<footer>
+  <span>両行とも Web メルカトルで描画 · 段は実取得タイルから集計</span>
+  <a href="https://github.com/gsi-cyberjapan/optimal_bvmap">国土地理院 最適化ベクトルタイル</a>
+  <a href="https://tiles.equaltiles.org/osm-world-base-mlt/index.json">EqualTiles 世界 MLT 束</a>
+  <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+  <a href="./THIRD-PARTY-LICENSES.txt">ライセンス</a>
+  <a href="../">bvmapet</a>
+</footer>
+</main>
+</body>
+</html>

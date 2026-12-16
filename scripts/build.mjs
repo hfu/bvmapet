@@ -3,6 +3,7 @@
 //   docs/index.html   the entry page (repo-root index.html)
 //   docs/ortho/       the ortho edition (vite.config.js)
 //   docs/libre/       the libre edition (vite.libre.config.js)
+//   docs/scale-comparison/   the Naha and Sapporo comparison
 //   docs/sw.js        retires the older site worker
 //   docs/bundle/      the site catalogs for Martin tile delivery
 //
@@ -56,6 +57,7 @@ process.chdir(root);
 
 await build({ configFile: "./vite.config.js", build: { outDir: resolve(out, "ortho") } });
 await build({ configFile: "./vite.libre.config.js", build: { outDir: resolve(out, "libre") } });
+await build({ configFile: "./vite.scale-comparison.config.js", build: { outDir: resolve(out, "scale-comparison") } });
 
 // MapLibre GL JS v6 locates its worker at runtime as
 // ./maplibre-gl-worker.mjs next to the module that imports it; the

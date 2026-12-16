@@ -61,6 +61,10 @@ editions switch regions in the card and by `?region=` (areas by
   Libre keeps the non-default region in the URL so a shared view
   reopens with the same dataset.
 
+## Scale comparison
+
+[Compare Naha and Sapporo at 1:25,000](https://hfu.github.io/bvmapet/scale-comparison/). Each map reports the levels of the tiles it actually reads. The comparison uses GSI z/x/y tiles and the world MLT EqualTiles bundle. The EqualTiles demonstration chooses Norder from the center ground distance measured by ScaleHash.
+
 ## Concentration （濃度）
 
 Scale is a physical ratio and cannot lie. Concentration — the
