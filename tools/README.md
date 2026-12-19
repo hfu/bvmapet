@@ -2,13 +2,12 @@
 
 The production recipe, in this repository. Everything runs from
 the repository root with the root `node_modules`
-(`npm install`); `tools/package.json` declares the two external
-dependencies (`@maplibre/mlt` for reading the source tiles,
-`pmtiles` for the independent verification read) so the tools
-can also be installed standalone. HEALPix math, cell
-assignment, MVT encoding, and the PMTiles writer are this
-repository's own code — no ortho-earth dependency anywhere in
-the bake path.
+(`npm install`). To install only the bake tools, run `npm install --prefix tools`.
+The tools use `@maplibre/mlt` to read source tiles, `clipper-lib` to
+intersect polygons with cells, and `pmtiles` for independent verification.
+The bake path does not use ortho-earth.
+
+Run `node --test tools/test/cellassign.test.mjs` to check polygon cuts.
 
 ## Recipe
 
