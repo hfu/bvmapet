@@ -12,10 +12,10 @@
 // in practice bvmapet bundles sit inside one face). Edges are
 // densified in lon/lat so no segment spans more than about a
 // quarter cell, vertices are mapped to face coordinates, and
-// each part is clipped to every candidate cell square
-// (Sutherland–Hodgman for rings, Liang–Barsky chains for lines).
-// Quantization rounds to the nearest extent unit; degenerate
-// rings/lines after quantization are dropped.
+// geometry is clipped to every candidate cell square
+// (polygon intersection on the extent grid, Liang–Barsky chains
+// for lines). Quantization rounds to the nearest extent unit.
+import ClipperLib from "clipper-lib";
 import {
 	lonLatToXYF,
 	lonLatToNest,
@@ -63,30 +63,6 @@ function densify(part, closed, maxStepDeg) {
 	return out;
 }
 
-function clipRing(ring, x0, y0, x1, y1) {
-	let pts = ring;
-	const planes = [
-		{ inside: (p) => p[0] >= x0, cut: (a, b) => { const t = (x0 - a[0]) / (b[0] - a[0]); return [x0, a[1] + t * (b[1] - a[1])]; } },
-		{ inside: (p) => p[0] <= x1, cut: (a, b) => { const t = (x1 - a[0]) / (b[0] - a[0]); return [x1, a[1] + t * (b[1] - a[1])]; } },
-		{ inside: (p) => p[1] >= y0, cut: (a, b) => { const t = (y0 - a[1]) / (b[1] - a[1]); return [a[0] + t * (b[0] - a[0]), y0]; } },
-		{ inside: (p) => p[1] <= y1, cut: (a, b) => { const t = (y1 - a[1]) / (b[1] - a[1]); return [a[0] + t * (b[0] - a[0]), y1]; } },
-	];
-	for (const { inside, cut } of planes) {
-		if (!pts.length) return null;
-		const out = [];
-		for (let i = 0; i < pts.length; i++) {
-			const cur = pts[i], prev = pts[(i + pts.length - 1) % pts.length];
-			const curIn = inside(cur), prevIn = inside(prev);
-			if (curIn) {
-				if (!prevIn) out.push(cut(prev, cur));
-				out.push(cur);
-			} else if (prevIn) out.push(cut(prev, cur));
-		}
-		pts = out;
-	}
-	return pts.length >= 3 ? pts : null;
-}
-
 function clipLine(pts, x0, y0, x1, y1) {
 	const pieces = [];
 	let cur = [];
@@ -117,7 +93,7 @@ function clipLine(pts, x0, y0, x1, y1) {
 	return pieces;
 }
 
-function quantizePart(part, ix, iy, nside, extent, closed) {
+function quantizePart(part, ix, iy, nside, extent) {
 	const out = [];
 	for (const [x, y] of part) {
 		const qx = Math.round((x * nside - ix) * extent);
@@ -125,20 +101,67 @@ function quantizePart(part, ix, iy, nside, extent, closed) {
 		const last = out[out.length - 1];
 		if (!last || last[0] !== qx || last[1] !== qy) out.push([qx, qy]);
 	}
-	if (closed && out.length > 1) {
-		const [fx, fy] = out[0], [lx, ly] = out[out.length - 1];
-		if (fx === lx && fy === ly) out.pop();
-	}
 	return out;
 }
 
-function signedArea(ring) {
-	let a = 0;
-	for (let i = 0; i < ring.length; i++) {
-		const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % ring.length];
-		a += x1 * y2 - x2 * y1;
+// Clip the filled polygon, including its holes. Clipping each ring
+// separately can join disconnected pieces by retracing a cell edge.
+function assignPolygon(coords, order, extent, maxStepDeg) {
+	const nside = 2 ** order;
+	const firstRing = coords.find((ring) => ring.length >= 3);
+	if (!firstRing) return [];
+	const face = lonLatToXYF(...firstRing[0]).face;
+	const scale = nside * extent;
+	const paths = [];
+	let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+
+	for (const ring of coords) {
+		if (ring.length < 3) continue;
+		const path = densify(ring, true, maxStepDeg).map(([lon, lat]) => {
+			const [x, y] = toFaceXY(face, lon, lat);
+			const X = Math.round(x * scale), Y = Math.round(y * scale);
+			minX = Math.min(minX, X); maxX = Math.max(maxX, X);
+			minY = Math.min(minY, Y); maxY = Math.max(maxY, Y);
+			return { X, Y };
+		});
+		paths.push(path);
 	}
-	return a / 2;
+
+	const results = [];
+	const ix0 = Math.max(0, Math.floor(minX / extent));
+	const iy0 = Math.max(0, Math.floor(minY / extent));
+	const ix1 = Math.min(nside, Math.ceil(maxX / extent));
+	const iy1 = Math.min(nside, Math.ceil(maxY / extent));
+	const { Clipper, ClipType, PolyFillType, PolyTree, PolyType } = ClipperLib;
+
+	for (let ix = ix0; ix < ix1; ix++) {
+		for (let iy = iy0; iy < iy1; iy++) {
+			const x0 = ix * extent, y0 = iy * extent;
+			const x1 = x0 + extent, y1 = y0 + extent;
+			const rect = [{ X: x0, Y: y0 }, { X: x1, Y: y0 }, { X: x1, Y: y1 }, { X: x0, Y: y1 }];
+			const clipper = new Clipper(Clipper.ioStrictlySimple);
+			if (!clipper.AddPaths(paths, PolyType.ptSubject, true)) return results;
+			clipper.AddPath(rect, PolyType.ptClip, true);
+			const cut = new PolyTree();
+			clipper.Execute(ClipType.ctIntersection, cut, PolyFillType.pftPositive, PolyFillType.pftPositive);
+			// Intersections can snap vertices onto cell edges. Clipper joins
+			// horizontal contacts during the cut. Rotate for the cleanup pass
+			// so it can also join contacts along the other two cell edges.
+			const cleanup = new Clipper(Clipper.ioStrictlySimple);
+			const rotated = Clipper.PolyTreeToPaths(cut).map((path) =>
+				path.map(({ X, Y }) => ({ X: y1 - Y, Y: X - x0 })),
+			);
+			if (!cleanup.AddPaths(rotated, PolyType.ptSubject, true)) continue;
+			const tree = new PolyTree();
+			cleanup.Execute(ClipType.ctUnion, tree, PolyFillType.pftPositive, PolyFillType.pftPositive);
+			// MVT needs each positive shell followed immediately by its negative holes.
+			const parts = ClipperLib.JS.PolyTreeToExPolygons(tree).flatMap(({ outer, holes }) =>
+				[outer, ...holes].map((path) => path.map(({ X, Y }) => [Y, extent - X])),
+			);
+			if (parts.length) results.push({ npix: nestOf(order, face, ix, iy), type: "polygon", parts });
+		}
+	}
+	return results;
 }
 
 // geom: { type: "polygon" | "line" | "point", coords: parts of
@@ -149,6 +172,7 @@ function signedArea(ring) {
 export function assignToCells(geom, order, extent = 4096) {
 	const nside = 2 ** order;
 	const cellDeg = 90 / nside; // rough; densify step only
+	if (geom.type === "polygon") return assignPolygon(geom.coords, order, extent, cellDeg / 4);
 	const results = new Map(); // npix -> parts
 	const addPart = (npix, part) => {
 		if (!results.has(npix)) results.set(npix, []);
@@ -161,17 +185,16 @@ export function assignToCells(geom, order, extent = 4096) {
 				const npix = lonLatToNest(lon, lat, order);
 				const { face, ix, iy } = cellOf(order, npix);
 				const [x, y] = toFaceXY(face, lon, lat);
-				const q = quantizePart([[x, y]], ix, iy, nside, extent, false);
+				const q = quantizePart([[x, y]], ix, iy, nside, extent);
 				if (q.length) addPart(npix, q);
 			}
 		return [...results].map(([npix, parts]) => ({ npix, type: "point", parts }));
 	}
 
-	const closed = geom.type === "polygon";
 	for (const part0 of geom.coords) {
 		if (!part0.length) continue;
 		const face = lonLatToXYF(part0[0][0], part0[0][1]).face;
-		const dense = densify(part0, closed, cellDeg / 4);
+		const dense = densify(part0, false, cellDeg / 4);
 		const xy = dense.map(([lon, lat]) => toFaceXY(face, lon, lat));
 		let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
 		for (const [x, y] of xy) {
@@ -195,27 +218,12 @@ export function assignToCells(geom, order, extent = 4096) {
 				}
 				const x0 = ix / nside, x1 = (ix + 1) / nside;
 				const y0 = iy / nside, y1 = (iy + 1) / nside;
-				if (closed) {
-					const clipped = clipRing(xy, x0, y0, x1, y1);
-					if (!clipped) continue;
-					const q = quantizePart(clipped, ix, iy, nside, extent, true);
-					if (q.length >= 3 && signedArea(q) !== 0) addPart(npix, q);
-				} else {
-					for (const piece of clipLine(xy, x0, y0, x1, y1)) {
-						const q = quantizePart(piece, ix, iy, nside, extent, false);
-						if (q.length >= 2) addPart(npix, q);
-					}
+				for (const piece of clipLine(xy, x0, y0, x1, y1)) {
+					const q = quantizePart(piece, ix, iy, nside, extent);
+					if (q.length >= 2) addPart(npix, q);
 				}
 			}
 	}
-	// Normalise ring orientation: shells positive, holes negative
-	// in face coordinates. Input outer rings are CCW in lon/lat;
-	// whether that stays positive depends on the face, so decide
-	// per part by containment depth within this feature's parts
-	// per cell is overkill — instead preserve the input order
-	// convention: bake2 passes outer/hole already distinguished
-	// by lon/lat winding, and the face map is orientation-
-	// preserving on the faces we bake (checked in verification).
 	return [...results].map(([npix, parts]) => ({
 		npix,
 		type: geom.type,
