@@ -69,3 +69,30 @@ test("a gap that snaps closed on a cell edge leaves two separate shells", () => 
 		assert.deepEqual(rings.map((part) => Math.sign(area(part))), [1, 1]);
 	}
 });
+
+test("whole polygon: one tile, not cut, reaches past the cell edge", () => {
+	// A square over the edge between cell (IX, IY) and cell (IX + 1, IY).
+	const at = (x, y) => hpxTilePointLonLat(ORDER, nestOf(ORDER, 0, IX, IY), x, y);
+	const ring = [at(3700, 1000), at(4200, 1000), at(4200, 1400), at(3700, 1400)];
+	const coords = [area(ring) > 0 ? ring : [...ring].reverse()];
+	const cut = assignToCells({ type: "polygon", coords }, ORDER);
+	assert.equal(cut.length, 2, "the default still cuts at the edge");
+	const whole = assignToCells({ type: "polygon", coords }, ORDER, EXTENT, { whole: "vertex-mean" });
+	assert.equal(whole.length, 1);
+	const [{ parts }] = whole;
+	assert.equal(parts.length, 1);
+	assert.ok(area(parts[0]) > 0, "shell is positive");
+	assert.ok(parts[0].some(([x]) => x > EXTENT), "reaches past the right edge");
+	const cutArea = cut.reduce((s, t) => s + t.parts.reduce((a, p) => a + area(p), 0), 0);
+	assert.ok(Math.abs(area(parts[0]) - cutArea) / cutArea < 0.01, "same area as the pieces together");
+});
+
+test("whole polygon: the cell is the one that holds the representative point", () => {
+	const at = (x, y) => hpxTilePointLonLat(ORDER, nestOf(ORDER, 0, IX, IY), x, y);
+	// The centroid is in the right-hand cell; the left part reaches into the left cell.
+	const ring = [at(3000, 1000), at(4096 + 1500, 1000), at(4096 + 1500, 1400), at(3000, 1400)];
+	const coords = [area(ring) > 0 ? ring : [...ring].reverse()];
+	const [tile] = assignToCells({ type: "polygon", coords }, ORDER, EXTENT, { whole: "centroid" });
+	assert.equal(tile.npix, nestOf(ORDER, 0, IX + 1, IY));
+	assert.ok(tile.parts[0].some(([x]) => x < 0), "reaches past the left edge");
+});

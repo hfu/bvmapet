@@ -126,3 +126,13 @@ baked building vertices back to the stitched source geometry).
   (attribution / description / name) without touching tile
   data, e.g. to align the embedded attribution with a delivery
   manifest. Refuses metadata containing local file paths.
+
+## Polygons that are never cut
+
+`bake-geojson.mjs --whole-layers building` writes each polygon of the named
+layers whole, in the cell that holds its representative point, as the
+EqualTiles SPEC says for buildings. Its coordinates may lie outside
+0..4096. `--whole-point` chooses the point: `vertex-mean` (default, the
+SPEC rule for OpenStreetMap data) or `centroid` (area-weighted). Other
+layers are cut as before. `tools/count_buildings.mjs DIR BBOX [ORDER]` counts
+building features that touch a cell edge (cut) or pass it (whole).

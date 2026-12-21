@@ -169,9 +169,54 @@ function assignPolygon(coords, order, extent, maxStepDeg) {
 // cell extent coordinates (integers, y up). Polygon shells end
 // up with positive signed area in face coordinates, holes
 // negative — the convention convert.js classifies by.
-export function assignToCells(geom, order, extent = 4096) {
+// The representative point of a polygon (lon, lat): the area-weighted
+// centroid of the outer ring, or the mean of its vertices (the EqualTiles
+// SPEC uses the mean for bundles baked from OpenStreetMap).
+export function representativePoint(outer, method = "vertex-mean") {
+	if (method === "vertex-mean") {
+		const n = outer.length;
+		return [outer.reduce((s, p) => s + p[0], 0) / n, outer.reduce((s, p) => s + p[1], 0) / n];
+	}
+	let a = 0, cx = 0, cy = 0;
+	for (let i = 0; i < outer.length; i++) {
+		const [x1, y1] = outer[i], [x2, y2] = outer[(i + 1) % outer.length];
+		const w = x1 * y2 - x2 * y1;
+		a += w; cx += (x1 + x2) * w; cy += (y1 + y2) * w;
+	}
+	return a === 0 ? representativePoint(outer, "vertex-mean") : [cx / (3 * a), cy / (3 * a)];
+}
+
+// A polygon that is never cut (EqualTiles SPEC: a building belongs whole
+// to the one tile that holds its representative point). Its rings are
+// written in that cell's coordinates and may reach past the cell edge.
+function assignWhole(coords, order, extent, maxStepDeg, method) {
+	const nside = 2 ** order;
+	const rings = coords.filter((ring) => ring.length >= 3);
+	if (!rings.length) return [];
+	const [lon, lat] = representativePoint(rings[0], method);
+	const npix = lonLatToNest(lon, lat, order);
+	const { face, ix, iy } = cellOf(order, npix);
+	const area = (r) => r.reduce((s, [x, y], i) => {
+		const [nx, ny] = r[(i + 1) % r.length];
+		return s + x * ny - y * nx;
+	}, 0);
+	const parts = [];
+	rings.forEach((ring, index) => {
+		const xy = densify(ring, true, maxStepDeg).map(([lo, la]) => toFaceXY(face, lo, la));
+		let q = quantizePart(xy, ix, iy, nside, extent);
+		if (q.length > 1 && q[0][0] === q.at(-1)[0] && q[0][1] === q.at(-1)[1]) q.pop();
+		if (q.length < 3 || area(q) === 0) return;
+		// shells positive, holes negative (MVT)
+		if ((area(q) > 0) !== (index === 0)) q = q.reverse();
+		parts.push(q);
+	});
+	return parts.length && area(parts[0]) > 0 ? [{ npix, type: "polygon", parts }] : [];
+}
+
+export function assignToCells(geom, order, extent = 4096, { whole = null } = {}) {
 	const nside = 2 ** order;
 	const cellDeg = 90 / nside; // rough; densify step only
+	if (geom.type === "polygon" && whole) return assignWhole(geom.coords, order, extent, cellDeg / 4, whole);
 	if (geom.type === "polygon") return assignPolygon(geom.coords, order, extent, cellDeg / 4);
 	const results = new Map(); // npix -> parts
 	const addPart = (npix, part) => {
