@@ -1,6 +1,6 @@
 // Bake a GeoJSON FeatureCollection into an EqualTiles bundle:
 //
-//   node tools/bake-geojson.mjs --input <features.geojson> \
+//   node tools/bake-geojson.mjs --input <features.geojson | features.geojsonl> \
 //     --bbox w,s,e,n --orders 11,12,13,14 --out <dir> \
 //     [--name <s>] [--description <s>] [--attribution <s>] \
 //     [--source-desc <s>] \
@@ -51,8 +51,21 @@ const WHOLE_LAYERS = new Set((args["whole-layers"] ?? "").split(",").filter(Bool
 const WHOLE_POINT = args["whole-point"] ?? "vertex-mean";
 mkdirSync(OUT, { recursive: true });
 
-const fc = JSON.parse(readFileSync(args.input, "utf8"));
-const features = fc.features ?? [];
+// A `.geojsonl` input has one Feature per line and may be larger than a
+// JavaScript string (512 MB); it is read as bytes and split by line.
+function readFeatures(path) {
+	if (!path.endsWith(".geojsonl")) return JSON.parse(readFileSync(path, "utf8")).features ?? [];
+	const buf = readFileSync(path);
+	const out = [];
+	for (let start = 0; start < buf.length; ) {
+		let end = buf.indexOf(10, start);
+		if (end < 0) end = buf.length;
+		if (end > start) out.push(JSON.parse(buf.toString("utf8", start, end)));
+		start = end + 1;
+	}
+	return out;
+}
+const features = readFeatures(args.input);
 
 function signedArea(ring) {
 	let a = 0;
