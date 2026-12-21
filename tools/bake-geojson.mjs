@@ -3,7 +3,8 @@
 //   node tools/bake-geojson.mjs --input <features.geojson> \
 //     --bbox w,s,e,n --orders 11,12,13,14 --out <dir> \
 //     [--name <s>] [--description <s>] [--attribution <s>] \
-//     [--source-desc <s>]
+//     [--source-desc <s>] \
+//     [--whole-layers building] [--whole-point vertex-mean|centroid]
 //
 // Each feature carries properties.layer (the MVT layer name);
 // all other properties pass through, except properties._orders
@@ -44,6 +45,10 @@ const MIN_ORDER = Math.min(...ORDERS);
 const MAX_ORDER = Math.max(...ORDERS);
 const OUT = args.out;
 const EXTENT = 4096;
+// Layers whose polygons are never cut: each goes whole to the cell of its
+// representative point (--whole-point vertex-mean | centroid).
+const WHOLE_LAYERS = new Set((args["whole-layers"] ?? "").split(",").filter(Boolean));
+const WHOLE_POINT = args["whole-point"] ?? "vertex-mean";
 mkdirSync(OUT, { recursive: true });
 
 const fc = JSON.parse(readFileSync(args.input, "utf8"));
@@ -151,7 +156,7 @@ for (const order of ORDERS) {
 			sourceFeatures++;
 			let assigned;
 			try {
-				assigned = assignToCells(geom, order, EXTENT);
+				assigned = assignToCells(geom, order, EXTENT, { whole: WHOLE_LAYERS.has(layer) ? WHOLE_POINT : null });
 			} catch {
 				cutErrors++;
 				continue;
