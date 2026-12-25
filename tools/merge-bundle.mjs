@@ -6,7 +6,7 @@
 // the faces that file names.
 //
 //   EQUAT=<hfu/equat checkout, built> node tools/merge-bundle.mjs \
-//     --out <dir> [--parents <index.json>] <bundle dir> <bundle dir> ...
+//     --out <dir> [--parents <index.json>] [--attribution <text>] <bundle dir> ...
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -24,7 +24,8 @@ const option = (name) => {
 };
 const out = option("--out");
 const parentsFile = option("--parents");
-if (!out || !argv.length) throw new Error("usage: merge-bundle.mjs --out <dir> [--parents <index.json>] <dir>...");
+const attribution = option("--attribution");
+if (!out || !argv.length) throw new Error("usage: merge-bundle.mjs --out <dir> [--parents <index.json>] [--attribution <text>] <dir>...");
 
 const parents = parentsFile ? JSON.parse(readFileSync(parentsFile, "utf8")).parents : [];
 const parentKeys = new Set(parents.map((p) => `${p.face}/${p.order}/${p.ix}/${p.iy}`));
@@ -81,6 +82,7 @@ for (const face of faces) {
 			layers.set(l.id, seen ? { ...seen, fields: { ...seen.fields, ...l.fields } } : l);
 		}
 	const meta = { ...metadata[0], minzoom: minZoom, maxzoom: maxZoom };
+	if (attribution) meta.attribution = attribution;
 	if (layers.size) meta.vector_layers = [...layers.values()];
 	const h = files.map((f) => f.header);
 	const bounds = [Math.min(...h.map((x) => x.minLon)), Math.min(...h.map((x) => x.minLat)),
@@ -100,7 +102,7 @@ rmSync(tmp, { recursive: true, force: true });
 
 const first = bundles[0].index;
 const index = {
-	attribution: [...new Set(bundles.map((b) => b.index.attribution).filter(Boolean))].join(" / "),
+	attribution: attribution ?? [...new Set(bundles.map((b) => b.index.attribution).filter(Boolean))].join(" / "),
 	ellipsoid: first.ellipsoid, extent: first.extent, format: first.format, lat: first.lat,
 	layers: [...new Set(bundles.flatMap((b) => b.index.layers ?? []))].sort(),
 	made: new Date().toISOString(),

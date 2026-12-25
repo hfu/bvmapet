@@ -56,7 +56,7 @@ export const REGIONS = [
 			},
 		],
 		attribution:
-			'出典：<a href="https://maps.gsi.go.jp/vector/" target="_blank">国土地理院最適化ベクトルタイル</a>を加工した bvmap・bvmap-koicha（dwg7）を HEALPix セルに再配分',
+			'出典：<a href="https://maps.gsi.go.jp/vector/" target="_blank">国土地理院最適化ベクトルタイル</a>を加工した bvmap（dwg7）を HEALPix セルに再配分',
 		// Attribution for the nightsky style's source. Null means
 		// keep the style's own published attribution (it describes
 		// this region's data and the sprite). A region whose data
