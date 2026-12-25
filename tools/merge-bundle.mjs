@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Join several EqualTiles A bundle directories (index.json + face{f}.pmtiles)
 // into one, without touching the tile bytes. The bundles must not share a
-// (face, order) pair. Cells outside the parents of --parents are left out, on
+// (face, order) pair; "dir@11-12" takes only those orders from a bundle. Cells outside the parents of --parents are left out, on
 // the faces that file names.
 //
 //   EQUAT=<hfu/equat checkout, built> node tools/merge-bundle.mjs \
@@ -38,7 +38,11 @@ const inside = (face, z, x, y) =>
 		return true; // coarser cells cover parents and are kept as they are
 	});
 
-const bundles = argv.map((dir) => ({ dir, index: JSON.parse(readFileSync(join(dir, "index.json"), "utf8")) }));
+const bundles = argv.map((arg) => {
+	const [dir, range] = arg.split("@");
+	const [low, high = low] = range ? range.split("-").map(Number) : [0, 29];
+	return { dir, low, high, index: JSON.parse(readFileSync(join(dir, "index.json"), "utf8")) };
+});
 for (const key of ["extent", "format", "lat", "ellipsoid"]) {
 	const values = new Set(bundles.map((b) => b.index[key]));
 	if (values.size > 1) throw new Error(`bundles differ in ${key}: ${[...values].join(", ")}`);
@@ -52,17 +56,20 @@ const orders = new Set();
 for (const face of faces) {
 	const files = [];
 	for (const b of bundles)
-		for (const f of b.index.faces.filter((f) => f.face === face)) files.push(await PmtilesFile.open(join(b.dir, f.file)));
+		for (const f of b.index.faces.filter((f) => f.face === face))
+			files.push(Object.assign(await PmtilesFile.open(join(b.dir, f.file)), { low: b.low, high: b.high }));
 	// PMTiles tile ids grow with the zoom, so files sorted by zoom give a sorted list.
-	files.sort((a, b) => a.header.minZoom - b.header.minZoom);
+	const from = (f) => Math.max(f.header.minZoom, f.low), to = (f) => Math.min(f.header.maxZoom, f.high);
+	files.sort((a, b) => from(a) - from(b));
 	for (let i = 1; i < files.length; i++)
-		if (files[i].header.minZoom <= files[i - 1].header.maxZoom) throw new Error(`face ${face}: two bundles share an order`);
+		if (from(files[i]) <= to(files[i - 1])) throw new Error(`face ${face}: two bundles share an order`);
 
 	const orderFile = join(tmp, `order${face}.bin`);
 	const list = new BufWriter(await openFile(orderFile, "w"));
 	let count = 0, left = 0, minZoom = 99, maxZoom = 0;
 	for (const [src, file] of files.entries()) {
 		for await (const t of file.tiles()) {
+			if (t.z < file.low || t.z > file.high) continue;
 			if (!inside(face, t.z, t.x, t.y)) { left++; continue; }
 			await list.write(tileRecord(zxyToTileId(t.z, t.x, t.y), src, t.offset, t.length));
 			count++;

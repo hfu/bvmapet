@@ -100,7 +100,7 @@ function effectiveShift() {
 }
 
 const reader = createEqualTilesReader(maplibregl);
-reader.setOrder(effectiveShift(), centreLatitude);
+reader.setOrder(region, effectiveShift(), centreLatitude);
 const minimumZoom = () => region.libreMinZoom ?? 12;
 
 // Base (unshifted, s_eff = 0) styles. What the map shows is
@@ -108,7 +108,7 @@ const minimumZoom = () => region.libreMinZoom ?? 12;
 // so each slider move transforms from the original, never
 // cumulatively.
 const baseStyles = {
-	bvmapet: buildLibreStyle(reader.sourceUrl(), regionAttribution(), minimumZoom()),
+	bvmapet: buildLibreStyle(reader.sourceUrl(region), regionAttribution(), minimumZoom()),
 	nightsky: null, // fetched on first use, then cached
 };
 // The nightsky style's own published attribution, kept so a
@@ -117,10 +117,10 @@ const baseStyles = {
 let nightskyOwnAttribution = null;
 
 function refreshStyleAttributions() {
-	baseStyles.bvmapet = buildLibreStyle(reader.sourceUrl(), regionAttribution(), minimumZoom());
+	baseStyles.bvmapet = buildLibreStyle(reader.sourceUrl(region), regionAttribution(), minimumZoom());
 	if (baseStyles.nightsky) {
 		const source = baseStyles.nightsky.sources.bvmap;
-		source.url = reader.sourceUrl();
+		source.url = reader.sourceUrl(region);
 		source.minzoom = minimumZoom();
 		source.attribution = region.nightskyAttribution ?? nightskyOwnAttribution;
 	}
@@ -179,7 +179,7 @@ attachScaleHash(map);
 map.once("remove", () => window.removeEventListener("hashchange", normalizeLegacyHash));
 
 centreLatitude = map.getCenter().lat;
-reader.setOrder(effectiveShift(), centreLatitude);
+reader.setOrder(region, effectiveShift(), centreLatitude);
 applyShiftedStyle(true);
 syncRegionUrl();
 map.addControl(new maplibregl.NavigationControl(), "top-right");
@@ -215,7 +215,7 @@ async function switchStyle(name) {
 		if (styleNote) styleNote.textContent = "loading nightsky style…";
 		try {
 			baseStyles.nightsky = await buildNightskyStyle(
-				reader.sourceUrl(),
+				reader.sourceUrl(region),
 				regionAttribution(),
 				minimumZoom(),
 			);
@@ -307,7 +307,7 @@ function applyEffectiveShift() {
 	const nextRoundedShift = Math.round(eff);
 	const orderChanged = nextRoundedShift !== lastRoundedShift;
 	if (orderChanged) {
-		reader.setOrder(eff, centreLatitude);
+		reader.setOrder(region, eff, centreLatitude);
 		lastRoundedShift = nextRoundedShift;
 	}
 	appliedEffectiveShift = eff;
@@ -371,7 +371,7 @@ const regionSwitcher = buildRegionSwitcher(
 			map.jumpTo(view);
 			centreLatitude = map.getCenter().lat;
 			const eff = effectiveShift();
-			reader.setOrder(eff, centreLatitude);
+			reader.setOrder(region, eff, centreLatitude);
 			lastRoundedShift = Math.round(eff);
 			appliedEffectiveShift = eff;
 			markConcentration();

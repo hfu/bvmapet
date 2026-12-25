@@ -13,7 +13,10 @@
 const BUNDLE_LOCATION = import.meta.env?.VITE_BUNDLE_URL
 	?? "https://data.source.coop/smartmaps/foil4gr1/bvmapet/authalic-2026-12-25/";
 
-export const bundleUrl = () => new URL(BUNDLE_LOCATION, document.baseURI).href;
+// hokkaido/ and syowa/ are bundles of their own: a catalog has one range of
+// orders for all its faces, and the two regions differ.
+export const bundleUrl = (region) =>
+	new URL(`${region.id}/`, new URL(BUNDLE_LOCATION, document.baseURI)).href;
 
 export const REGIONS = [
 	{

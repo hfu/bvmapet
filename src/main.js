@@ -50,7 +50,7 @@ const requestedNightsky = new URLSearchParams(location.search).get("style") === 
 const boot = window.__bvmapetBoot;
 boot?.step("script");
 
-const BUNDLE_URL = bundleUrl().replace(/\/?$/, "/");
+const BUNDLE_URL = bundleUrl(region);
 
 // Attribution for the initial region, from the catalog (constant
 // text — deliberately not fetched; see header note). The card
@@ -160,6 +160,15 @@ const regionSwitcher = buildRegionSwitcher(
 	document.getElementById("region-switcher"),
 	{
 		onPick(nextRegion, nextArea) {
+			// Each region is its own bundle, read at startup: reopen the globe.
+			if (nextRegion.id !== region.id) {
+				const url = new URL(location.href);
+				url.searchParams.set("region", nextRegion.id);
+				url.searchParams.set("area", nextArea.id);
+				url.hash = "";
+				location.replace(url);
+				return;
+			}
 			region = nextRegion;
 			area = nextArea;
 			map.jumpTo({ center: area.center, zoom: area.orthoZoom });
