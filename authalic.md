@@ -53,10 +53,16 @@ Both are WGS84, MLT, extent 4096.
 - The built `docs/`, served locally, reading the published bundles: libre at
   Sapporo, Syowa, Soya, low zoom; ortho at Sapporo, Syowa, Etorofu. The only
   console error is the AW3D30 index of ortho, which the public site also shows.
+- The public site after the merge (db22a46, 2026-12-26): all 562 files under
+  `docs/` as served equal the repository. In headless Chromium: both editions at
+  Sapporo, Soya, Etorofu and Syowa; libre nightsky at Sapporo and Syowa; the
+  scale comparison page. The only console error is the AW3D30 index of ortho.
+
+The geodetic files on stars are still there. They are removed only after this
+check and hfu's confirmation.
 
 ## Not checked
 
-- The public site on GitHub Pages (until this is merged).
 - Safari, Firefox, phones.
 - Tilted views, panning across cell and face edges, load time.
 - Layer-by-layer or feature-count comparison with the old bundle.
