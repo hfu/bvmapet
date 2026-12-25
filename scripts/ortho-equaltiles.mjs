@@ -1,7 +1,8 @@
-// Apply the site’s Martin transport in the page and ortho's tile workers.
+// Apply authalic latitude and MLT tiles to ortho-earth, in the page and in its
+// tile workers.
 import { fileURLToPath } from "node:url";
 
-const martinReader = fileURLToPath(new URL("../src/martin-tiles.js", import.meta.url));
+const authalic = fileURLToPath(new URL("../src/authalic.js", import.meta.url));
 
 export function orthoEqualTiles() {
 	const patch = (code, before, after, file) => {
@@ -16,56 +17,29 @@ export function orthoEqualTiles() {
 		enforce: "pre",
 		transform(code, id) {
 			if (!id.includes("/@ortho-earth/core/dist/")) return;
-			const file = id.split("/").at(-1);
-			if (file === "healpix-vt-src.js") {
+			const file = id.split("/").at(-1).split("?")[0];
+			// ortho-earth takes z = sin(geodetic latitude). EqualTiles takes the
+			// authalic latitude, so convert at the three places where the engine
+			// goes between latitude and z.
+			if (file === "healpix.js") {
 				code = patch(code,
-					'import { fetchPMTilesAt, pmtilesParallelRanges } from "./pmtiles-src.js";',
-					`import { readMartinTile } from ${JSON.stringify(martinReader)};`, file);
-				code = patch(code, `        const ver = (f) => encodeURIComponent(\`\${index.made ?? ""}-\${f.bytes ?? 0}\`);
-        const files = new Map(index.faces.map(f => [f.face, \`pmtiles://\${base}\${f.file}?v=\${ver(f)}\`]));
-        for (const u of files.values())
-            pmtilesParallelRanges(u); // Range を同時に引く（Chrome が同じ URL の Range を 1 本ずつにする件・pmtiles-src.ts）
-        return { index, files };`, `        return { index, sources: new Map(index.faces.map(face => [face.face, face])) };`, file);
-				return patch(code, `    const raw = async (order, npix, signal) => {
-        const { index, files } = await load();
-        if (order < index.minOrder || order > index.maxOrder)
-            return null;
-        const c = cellOf(order, npix, cell), url = files.get(c.face); // await の前に読み切る（cell は使い回し）
-        return url ? fetchPMTilesAt(url, order, c.ix, c.iy, signal) : null;
-    };
-    const tile = async (order, npix, signal, need) => {
-        const b = await raw(order, npix, signal);
-        if (!b)
-            return { __empty: true };
-        await loadTileFormat("mvt");
-        return decodeTile(b, need, "mvt");
-    };`, `    const read = async (order, npix, signal) => {
-        const { sources } = await load();
-        const { face, ix, iy } = cellOf(order, npix, cell);
-        const source = sources.get(face);
-        if (!source || order < source.minOrder || order > source.maxOrder)
-            return null;
-        const bytes = await readMartinTile(source, order, ix, iy, signal);
-        return bytes ? { bytes, encoding: source.encoding } : null;
-    };
-    const raw = async (order, npix, signal) => (await read(order, npix, signal))?.bytes ?? null;
-    const tile = async (order, npix, signal, need) => {
-        const result = await read(order, npix, signal);
-        if (!result)
-            return { __empty: true };
-        await loadTileFormat(result.encoding);
-        return decodeTile(result.bytes, need, result.encoding);
-    };`, file);
+					"return locToXYF(Math.sin(Math.max(-90, Math.min(90, lat)) * D2R), phi, out);",
+					"return locToXYF(zOfLat(lat), phi, out);", file);
+				code = patch(code,
+					"out[1] = Math.asin(Math.max(-1, Math.min(1, z))) * R2D;",
+					"out[1] = latOfZ(z);", file);
+				return `import { zOfLat, latOfZ } from ${JSON.stringify(authalic)};\n${code}`;
 			}
-			if (file === "healpix-vt-flow.js")
-				return patch(code,
-					"maxOrder: capOrder(cam.zoom), sticky, splitOut: split",
-					"maxOrder: capOrder(cam.zoom), faceMaxOrders: Object.fromEntries(index.faces.map(f => [f.face, f.maxOrder])), sticky, splitOut: split", file);
-			if (file === "healpix-cover.js") {
-				code = patch(code, "maxTiles = 400 } = {}",
-					"maxTiles = 400, faceMaxOrders } = {}", file);
-				return patch(code, "t.order < maxOrder &&",
-					"t.order < Math.min(maxOrder, faceMaxOrders?.[Math.floor(t.npix / 4 ** t.order)] ?? maxOrder) &&", file);
+			if (file === "healpixvt.js") {
+				code = patch(code, "z = Math.sin(lat * D2R), tt = lon / 90;",
+					"z = zOfLat(lat), tt = lon / 90;", file);
+				code = patch(code, "LAT0 = Math.asin(2 / 3) / D2R;", "LAT0 = latOfZ(2 / 3);", file);
+				return `import { zOfLat, latOfZ } from ${JSON.stringify(authalic)};\n${code}`;
+			}
+			// The engine takes bundle tiles to be MVT; ours are MLT.
+			if (file === "healpix-vt-src.js") {
+				code = patch(code, 'await loadTileFormat("mvt");', 'await loadTileFormat("mlt");', file);
+				return patch(code, 'return decodeTile(b, need, "mvt");', 'return decodeTile(b, need, "mlt");', file);
 			}
 		},
 	};

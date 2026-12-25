@@ -4,27 +4,22 @@
 // Both editions import this module; no region is hard-coded in
 // edition code.
 //
-// Each region lists the Martin tile sources for its HEALPix faces
-// and the initial views offered by the switcher. The build checks
-// these sources against the catalogs read by libre and ortho.
+// Both regions live in one EqualTiles bundle (authalic latitude):
+// index.json plus face1.pmtiles (Hokkaido) and face8.pmtiles
+// (Syowa Station), read by HTTP range requests. A region here is a
+// name, its initial views and its attribution.
+
+// VITE_BUNDLE_URL overrides the location, for local checks.
+const BUNDLE_LOCATION = import.meta.env?.VITE_BUNDLE_URL
+	?? "https://data.source.coop/smartmaps/foil4gr1/bvmapet/authalic-2026-12-25/";
+
+export const bundleUrl = () => new URL(BUNDLE_LOCATION, document.baseURI).href;
 
 export const REGIONS = [
 	{
 		id: "hokkaido",
 		label: "Hokkaido 北海道",
 		shortLabel: "北海道",
-		bundles: [
-			{
-				face: 1,
-				file: "equaltiles-hokkaido-face1.mltv1.pmtiles",
-				tileUrl: "https://stars.optgeo.org/equaltiles-hokkaido-face1.mltv1/{z}/{x}/{y}",
-				encoding: "mlt",
-				tiles: 954952,
-				bytes: 3130937083,
-			},
-		],
-		minOrder: 2,
-		maxOrder: 14,
 		libreMinZoom: 3,
 		areas: [
 			{
@@ -77,18 +72,6 @@ export const REGIONS = [
 		id: "syowa",
 		label: "Syowa Station 昭和基地",
 		shortLabel: "昭和基地",
-		bundles: [
-			{
-				face: 8,
-				file: "equaltiles-syowa-face8.pmtiles",
-				tileUrl: "https://stars.optgeo.org/equaltiles-syowa-face8/{z}/{x}/{y}",
-				encoding: "mvt",
-				tiles: 108,
-				bytes: 1626978,
-			},
-		],
-		minOrder: 11,
-		maxOrder: 14,
 		areas: [
 			{
 				// Bundle rectangle lon 39.53333–39.60939,

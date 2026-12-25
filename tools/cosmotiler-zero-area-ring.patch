@@ -1,0 +1,15 @@
+diff --git a/src/vector/tiler.rs b/src/vector/tiler.rs
+index c50f268..febe282 100644
+--- a/src/vector/tiler.rs
++++ b/src/vector/tiler.rs
+@@ -905,7 +905,9 @@ fn quantize(p: &[Pt], ix: u32, iy: u32) -> Vec<[i32; 2]> {
+ /// A closed ring to the grid; empty when less than a triangle is left.
+ fn quantize_ring(p: &[Pt], ix: u32, iy: u32) -> Vec<[i32; 2]> {
+     let q = quantize(p, ix, iy);
+-    if q.len() < 4 { vec![] } else { q }
++    // A ring rounded down to a line has no area: not a ring any more.
++    let twice_area: i64 = q.windows(2).map(|w| w[0][0] as i64 * w[1][1] as i64 - w[1][0] as i64 * w[0][1] as i64).sum();
++    if q.len() < 4 || twice_area == 0 { vec![] } else { q }
+ }
+ 
+ /// Encode one tile's features as MLT, one layer after another.
