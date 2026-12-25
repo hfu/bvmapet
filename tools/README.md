@@ -1,5 +1,9 @@
 # tools — baking an EqualTiles bundle
 
+> **This recipe is a record.** `bake.mjs` cuts cells by geodetic latitude,
+> which EqualTiles no longer allows. Do not publish its output. The current
+> bundles are described in [../authalic.md](../authalic.md).
+
 The production recipe, in this repository. Everything runs from
 the repository root with the root `node_modules`
 (`npm install`). To install only the bake tools, run `npm install --prefix tools`.

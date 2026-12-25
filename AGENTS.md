@@ -1,9 +1,9 @@
 # AGENTS.md — working in bvmapet
 
-bvmapet re-assigns GSI vector data (bvmap-koicha, dwg7's denser
-rework of GSI's optimized vector tiles, served at
-stars.optgeo.org; and the Antarctic topographic vector data for
-Syowa Station) to HEALPix equal-area cells in EqualTiles form,
+bvmapet re-assigns GSI vector data (bvmap, GSI's optimized
+vector tiles; and the Antarctic topographic vector data for
+Syowa Station) to HEALPix equal-area cells in EqualTiles form
+(authalic latitude),
 and reads the bundles two ways, with region switching in both
 editions. This file is the operational canon for agents working here.
 Concept: [concentration.md](concentration.md) （濃度）. Adapter:
@@ -36,81 +36,43 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
   non-default dataset so its scale URL reopens the same map.
   It accepts the old zoom hashes and writes `#S…` through
   ScaleHash. The switcher UI is built from
-  the catalog. `scripts/build.mjs` fails the build if the
-  catalog and `public/bundle/index.json` (the ortho engine's
-  catalog contract) disagree on face, Martin tile URL, encoding, or order range.
+  the catalog.
 - `src/libre/equaltiles.js` configures `maplibre-gl-equaltiles`.
   The editorial shift and latitude correction are in `src/concentration.js`;
   `src/libre/shift-style.js` applies the same shift to the style.
   `src/hpx-source/` is the reference reader.
-- `public/bundle/` — the bundle catalog (`index.json`) for the
-  ortho engine, plus the unreferenced base64 parts from the
-  pre-depot delivery (see Delivery). `public/sw.js` — the
+- `public/bundle/` — catalogs for pages cached before the
+  authalic bundles (they point at the geodetic bundles on stars),
+  plus the unreferenced base64 parts from the pre-depot delivery.
+  Current pages do not read them. `public/sw.js` — the
   retirement script for the legacy delivery service worker.
   The build copies both into `docs/`.
 - `scripts/build.mjs` — `npm run build` builds both editions and
   assembles `docs/`.
-- `tools/` — the bake recipe (`tools/README.md`): `bake.mjs`
-  (fetch, core clip, stitch, cell assignment, MVT encode,
-  PMTiles pack), `verify.mjs`, `split-bundle.mjs`. No
-  ortho-earth dependency in the bake path.
+- `tools/` — helpers for the bundles ([authalic.md](authalic.md)),
+  and the old geodetic recipe (`tools/README.md`).
 
 ## The bundle
 
-One PMTiles archive per face, orders 11–14, MVT inside, face
-coordinates (x = ix north-east, y = iy north-west, **y up**),
-extent 4096. Published on depot (see Delivery):
-`equaltiles-hokkaido-face1.pmtiles` (Hokkaido initial version:
-Sapporo 10 km × 10 km around the station, Soya, Etorofu;
-[hokkaido-bundle-plan-2026-12-11.md](hokkaido-bundle-plan-2026-12-11.md);
-it replaced the sapporo bundle 2026-12-11, which stays on depot
-unreferenced) and
-`equaltiles-syowa-face8.pmtiles` (Syowa Station, [syowa.md](syowa.md)).
+One folder per region: `index.json` and one PMTiles archive per
+face, MLT inside, extent 4096, WGS84, `lat: "authalic"`.
+Hokkaido is face 1, orders 2–14; Syowa Station is face 8, orders
+11–14 ([syowa.md](syowa.md)). How they are made and what was
+checked: [authalic.md](authalic.md). `equat check`
+([hfu/equat](https://github.com/hfu/equat)) must pass before a
+bundle is published.
 
-Bake rules (production is `tools/bake.mjs`; see
-[tools/README.md](tools/README.md) for the recipe):
+**Do not publish output of `tools/bake.mjs`**: it cuts cells by
+geodetic latitude, which EqualTiles does not allow. Its recipe in
+[tools/README.md](tools/README.md) is kept as a record.
 
-- **Bake correspondence: Order = Z − 2** (koicha z13/14/15/16 →
-  orders 11/12/13/14). This is a ground-quantity correspondence
-  (quantization step and simplification tolerance). Do not
-  confuse it with reading-side correspondences (the ortho
-  engine's LOD, style zooms, or the concentration shift), which
-  each reader may choose differently.
-- Source tiles carry geometry clipped to a buffer box
-  ([−80, E+80]², E = source extent: 8192 at z13/z14/z15, 4096 at
-  z16). Before cell assignment, each copy is clipped to its
-  tile's core and fragments split at source tile boundaries are
-  **stitched** (shared seam-edge cancellation for polygons,
-  endpoint joining for lines), so seams remain only at HEALPix
-  cell boundaries. Do not bake unstitched fragments: the cracks
-  show, especially in fill-extrusion.
-- Every baked tile must stay **under 512 KB** raw. Coverage is
-  a union of boxes (`--bboxes`); **empty cells are not baked**
-  (2026-12-11 decision, for the island/coastal hokkaido
-  bundle): the rule is that every land/coast cell in the
-  coverage is present, and the display side renders absent
-  cells as sea (style water colour must match the background
-  in both editions, with no seam against land water polygons).
-  Coverage boxes are recorded in the bundle `index.json` and
-  the manifest, since the archive alone cannot distinguish
-  in-coverage sea from out-of-coverage. (The Syowa bundle is
-  the exception: it writes empty tiles.) Source fetching is
-  pruned: tiles intersecting target cells plus a one-tile
-  ring, minus descendants of empty ancestor tiles. Verify
-  with an independent PMTiles read (`tools/verify.mjs
-  --bboxes … --allow-empty`), the ortho reader (index / tile /
-  nearest overzoom), vertex-on-source-geometry sampling, and
-  seam-edge accounting (remaining seam edges = fetch-range
-  edge + rounding mismatches only).
+## Delivery
 
-## Delivery on stars
-
-Both editions use Martin on `stars.optgeo.org`. Their site-local
-catalogs identify each face, tile URL template, available order range
-and encoding. Send `order/ix/iy` as-is and treat HTTP 204 as an empty
-cell. Keep the catalogs and `src/regions.js` in sync. Keep the
-Hokkaido catalog capped at the order currently served by Martin.
-See [delivery.md](delivery.md).
+Both editions read the bundle folders under `BUNDLE_LOCATION` in
+`src/regions.js` with HTTP range requests
+(`VITE_BUNDLE_URL` overrides it at build time). Never overwrite a
+published bundle; publish under a new dated folder and change
+`src/regions.js`. See [delivery.md](delivery.md).
 
 ## Build and push
 
@@ -144,7 +106,7 @@ ortho-earth code since 2026-12-11; the repository license
 stays GPL-3.0 because of the ortho edition. Data
 attribution is separate, per region in `src/regions.js`, and must
 stay visible in both editions (Hokkaido:
-国土地理院最適化ベクトルタイルを加工した bvmap-koicha（dwg7）;
+国土地理院最適化ベクトルタイルを加工した bvmap（dwg7）;
 Syowa Station: 国土地理院 南極地形図ベクトルデータ — "Syowa" is
 the official spelling, also written "Showa").
 EqualTiles specification is CC BY 4.0. Nightsky glyphs and

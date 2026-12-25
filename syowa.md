@@ -1,5 +1,7 @@
 # 昭和基地の実データ実証
 
+> 2026-12-26: この文書は geodetic 版の束の記録です。現在公開する束は authalic 緯度で、[authalic.md](authalic.md) に作り方があります。
+
 2026-12-11。Phase 3 評価（[evaluation.md](evaluation.md) §5）の
 昭和基地の節は幾何の計算のみだった。ここでは実データを
 EqualTiles 形式に焼き、bvmapet の仕組みで読めることを

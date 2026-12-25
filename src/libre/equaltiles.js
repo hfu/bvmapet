@@ -1,7 +1,7 @@
 import { Protocol } from "maplibre-gl-equaltiles";
-import { REGIONS } from "../regions.js";
+import { REGIONS, bundleUrl as regionUrl } from "../regions.js";
 
-const bundleUrl = (region) => new URL(`../bundle/${region.id}`, document.baseURI).href;
+const bundleUrl = (region) => regionUrl(region).replace(/\/+$/, "");
 
 export function createEqualTilesReader(maplibregl) {
 	const protocol = new Protocol({
@@ -12,7 +12,7 @@ export function createEqualTilesReader(maplibregl) {
 		parallelTiles: 8,
 		bundles: Object.fromEntries(REGIONS.map((region) => [
 			bundleUrl(region),
-			{ minZoom: region.libreMinZoom ?? 12, maxSourceTiles: 512, floorMaxTiles: 512, floorMinArea: 0 },
+			{ minZoom: region.libreMinZoom ?? 12, maxSourceTiles: 512, floorMaxTiles: 512, floorMinArea: 0, wholeFeatures: true },
 		])),
 	});
 	maplibregl.addProtocol("equaltiles", protocol.tile);

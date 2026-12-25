@@ -1,6 +1,19 @@
 # 配信方式
 
-## 現行方式（2026-12-14）
+## 現行方式（2026-12-26）
+
+束は Source Cooperative の静的ファイルで、libre と ortho が HTTP Range で直接読む。
+場所は `src/regions.js` の `BUNDLE_LOCATION`
+（`https://data.source.coop/smartmaps/foil4gr1/bvmapet/authalic-2026-12-25/`）で、地域ごとのフォルダ
+（`hokkaido/`、`syowa/`）に `index.json` と face ごとの PMTiles を置く。
+緯度は authalic。公開前に `equat check` を通す。公開済みの束は上書きせず、
+日付の付いた新しいフォルダに置いて参照を切り替える。内容は
+[authalic.md](authalic.md)。
+
+stars の geodetic 束は、古いページ（`docs/bundle/` のカタログ）のために残っている。
+削除は stars 側で、公開サイトの確認と hfu の確認の後に行う。
+
+## 旧方式（2026-12-14、geodetic）
 
 libre と ortho は stars の Martin に HEALPix の `order/ix/iy` を指定して
 タイルを取得する。Y は反転しない。URL のクエリー文字列と Martin の

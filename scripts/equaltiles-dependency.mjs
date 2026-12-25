@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from "node:fs"
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const upstream = "https://github.com/yuiseki/maplibre-gl-equaltiles.git";
-const revision = "24e2fccb6f0f3487d88d5a7127e3e9b80143a2fb";
+const upstream = "https://github.com/dwg7/maplibre-gl-equaltiles.git";
+const revision = "3d470bd307bc367d0d0bd79f17be45dc6a2d623c";
 const cache = fileURLToPath(new URL("../node_modules/.cache/bvmapet-equaltiles/", import.meta.url));
 
 export function prepareEqualTiles() {

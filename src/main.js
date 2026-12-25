@@ -18,14 +18,15 @@
 // instrument line may lag until reload — to be checked on a
 // real device.
 //
-// The local catalog lists a Martin tile URL for each HEALPix face.
-// Ortho reads that face in its native coordinates.
+// The bundle (index.json and one PMTiles file per face) is read by
+// the engine itself; see src/regions.js for where it is.
 
 import { createGlobe } from "@ortho-earth/globe";
 import { bvmapStyle } from "./bvmap-style.js";
 import { initCard } from "./card.js";
 import { fetchNightskyStyle, orthoNightskyLayers } from "./libre/nightsky.js";
 import {
+	bundleUrl,
 	resolveRegion,
 	clearRegionFromUrl,
 	buildRegionSwitcher,
@@ -49,7 +50,7 @@ const requestedNightsky = new URLSearchParams(location.search).get("style") === 
 const boot = window.__bvmapetBoot;
 boot?.step("script");
 
-const BUNDLE_URL = "../bundle/";
+const BUNDLE_URL = bundleUrl(region);
 
 // Attribution for the initial region, from the catalog (constant
 // text — deliberately not fetched; see header note). The card
@@ -159,6 +160,15 @@ const regionSwitcher = buildRegionSwitcher(
 	document.getElementById("region-switcher"),
 	{
 		onPick(nextRegion, nextArea) {
+			// Each region is its own bundle, read at startup: reopen the globe.
+			if (nextRegion.id !== region.id) {
+				const url = new URL(location.href);
+				url.searchParams.set("region", nextRegion.id);
+				url.searchParams.set("area", nextArea.id);
+				url.hash = "";
+				location.replace(url);
+				return;
+			}
 			region = nextRegion;
 			area = nextArea;
 			map.jumpTo({ center: area.center, zoom: area.orthoZoom });
