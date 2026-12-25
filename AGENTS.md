@@ -13,7 +13,7 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
 
 - `docs/` — what GitHub Pages serves (main branch, `/docs`).
   Build output; do not hand-edit. `docs/index.html` entry page,
-  `docs/ortho/`, `docs/libre/`, `docs/sw.js`, `docs/bundle/`.
+  `docs/ortho/`, `docs/libre/`, `docs/sw.js`.
 - `index.html` (root), `ortho/index.html`, `libre/index.html` —
   page sources. The control card shared by both editions is
   `src/card.css` + `src/card.js` (glass panel, segmented
@@ -41,12 +41,8 @@ Concept: [concentration.md](concentration.md) （濃度）. Adapter:
   The editorial shift and latitude correction are in `src/concentration.js`;
   `src/libre/shift-style.js` applies the same shift to the style.
   `src/hpx-source/` is the reference reader.
-- `public/bundle/` — catalogs for pages cached before the
-  authalic bundles (they point at the geodetic bundles on stars),
-  plus the unreferenced base64 parts from the pre-depot delivery.
-  Current pages do not read them. `public/sw.js` — the
-  retirement script for the legacy delivery service worker.
-  The build copies both into `docs/`.
+- `public/sw.js` — the retirement script for the legacy delivery
+  service worker. The build copies it into `docs/`.
 - `scripts/build.mjs` — `npm run build` builds both editions and
   assembles `docs/`.
 - `tools/` — helpers for the bundles ([authalic.md](authalic.md)),
@@ -92,10 +88,6 @@ confirmed commit in the adjacent sync record
 repo. Merges are the owner's; agents push to main only as
 instructed for this prototype repo, in small reviewable commits
 with the verification evidence in the message or the report.
-
-Known wart: `docs/` still holds ~180 unreferenced chunks from an
-earlier layout. The push path cannot delete them; leave them
-unless a cleanup route is agreed.
 
 ## License and attribution
 

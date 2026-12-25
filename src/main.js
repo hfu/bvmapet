@@ -8,18 +8,11 @@
 // vector data mapped to the bvmap schema; syowa.md), switchable
 // in the card; ?region= / ?area= are shortcuts that only
 // choose the initial view and are then removed from the URL
-// (the hash carries the view). The engine's catalog (bundle/index.json) already
-// lists every face, so a region switch here is an instant camera jump
-// plus the card's attribution; the engine reads whichever face
-// the view covers. One caveat: the attribution handed to the
-// engine at startup is the initial region's, and the engine has
-// no live attribution setter, so after a switch the card (which
-// does switch) is the current attribution and the engine's
-// instrument line may lag until reload — to be checked on a
-// real device.
-//
-// The bundle (index.json and one PMTiles file per face) is read by
-// the engine itself; see src/regions.js for where it is.
+// (the hash carries the view). Each region is its own bundle
+// (index.json and one PMTiles file per face), read by the engine
+// at startup, so choosing another region reopens the page; an
+// area of the same region is a camera jump. See src/regions.js
+// for where the bundles are.
 
 import { createGlobe } from "@ortho-earth/globe";
 import { bvmapStyle } from "./bvmap-style.js";

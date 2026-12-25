@@ -28,7 +28,7 @@ Both are WGS84, MLT, extent 4096.
   --chunk-bytes 32` (hfu/equat 69ad2b8) from GSI `optimal_bvmap-v1.pmtiles` of
   2026-11-26. Orders 13 and 14 read a z16 copy without the features
   bvmap-koicha leaves out (`tools/filter-bvmap-z16.py`).
-- Joined with `tools/merge-bundle.mjs --parents public/bundle/hokkaido/index.json`,
+- Joined with `tools/merge-bundle.mjs --parents tools/hokkaido-parents.json`,
   orders `low high@11-12 o13 o14`.
 - Syowa: rebuilt from the geodetic bundle, baked with cosmotiler. `kind` removed
   from its `index.json`, and `layers` set to the list of the old catalog.
@@ -53,10 +53,23 @@ Both are WGS84, MLT, extent 4096.
 - The built `docs/`, served locally, reading the published bundles: libre at
   Sapporo, Syowa, Soya, low zoom; ortho at Sapporo, Syowa, Etorofu. The only
   console error is the AW3D30 index of ortho, which the public site also shows.
+- The public site after the merge (db22a46, 2026-12-26): all 562 files under
+  `docs/` as served equal the repository. In headless Chromium: both editions at
+  Sapporo, Soya, Etorofu and Syowa; libre nightsky at Sapporo and Syowa. The
+  only console error is the AW3D30 index of ortho.
+- The scale comparison page: only its GSI map (`map.html`) was looked at then.
+  Later the same day its EqualTiles panels showed an error, on the public site
+  too: `tiles.equaltiles.org`, which that page reads, answered HTTP 429. It does
+  not read the bvmapet bundles. Not rechecked after that.
+
+Afterwards the old catalogs (`bundle/`, with the base64 parts of the first
+geodetic bundle) and the files of earlier builds were removed, so nothing on the
+site names a file on stars that is going to be deleted. A page that was opened
+before the switch loses its map once those files are gone; reloading fixes it.
+The removal of the files on stars is handled there.
 
 ## Not checked
 
-- The public site on GitHub Pages (until this is merged).
 - Safari, Firefox, phones.
 - Tilted views, panning across cell and face edges, load time.
 - Layer-by-layer or feature-count comparison with the old bundle.

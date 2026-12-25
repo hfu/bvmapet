@@ -1,0 +1,13 @@
+{ "parents": [
+	{"order": 5, "face": 1, "ix": 17, "iy": 13},
+	{"order": 5, "face": 1, "ix": 17, "iy": 14},
+	{"order": 5, "face": 1, "ix": 18, "iy": 13},
+	{"order": 5, "face": 1, "ix": 18, "iy": 14},
+	{"order": 5, "face": 1, "ix": 19, "iy": 12},
+	{"order": 5, "face": 1, "ix": 19, "iy": 13},
+	{"order": 5, "face": 1, "ix": 19, "iy": 14},
+	{"order": 5, "face": 1, "ix": 19, "iy": 15},
+	{"order": 5, "face": 1, "ix": 20, "iy": 12},
+	{"order": 5, "face": 1, "ix": 20, "iy": 13},
+	{"order": 5, "face": 1, "ix": 21, "iy": 12}
+] }
