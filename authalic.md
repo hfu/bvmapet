@@ -4,7 +4,10 @@ EqualTiles SPEC e67760c requires `lat: "authalic"`. The bundles served by
 Martin until now were cut by geodetic latitude (checked against source
 coordinates: Hokkaido within 0.08 m, Syowa to the source rectangle).
 
-Not published yet. `src/regions.js` names the planned location.
+Published on Source Cooperative on 2026-12-26, under
+<https://data.source.coop/smartmaps/foil4gr1/bvmapet/authalic-2026-12-25/>.
+`src/regions.js` points there. (The first upload of the Hokkaido face file
+failed with HTTP 520 on one part; a retry with fewer parallel parts worked.)
 
 ## Bundles
 
@@ -45,10 +48,15 @@ Both are WGS84, MLT, extent 4096.
 - Local build in headless Chromium beside the public site: libre at Sapporo
   (z7, z14, z16), Soya, Etorofu, Syowa (near and zoomed out), nightsky; ortho at
   Sapporo, Syowa, low zoom, nightsky; the scale comparison page.
+- The published files: size, range requests at four places of the Hokkaido
+  face file, CORS preflight, SHA-256 of all four files.
+- The built `docs/`, served locally, reading the published bundles: libre at
+  Sapporo, Syowa, Soya, low zoom; ortho at Sapporo, Syowa, Etorofu. The only
+  console error is the AW3D30 index of ortho, which the public site also shows.
 
 ## Not checked
 
-- The published copy (nothing is uploaded): range requests and CORS there.
+- The public site on GitHub Pages (until this is merged).
 - Safari, Firefox, phones.
 - Tilted views, panning across cell and face edges, load time.
 - Layer-by-layer or feature-count comparison with the old bundle.
