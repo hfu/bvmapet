@@ -108,7 +108,7 @@ npm run dev:libre
 
 The build output in `docs/` is what GitHub Pages serves (main branch,
 `/docs`): `docs/index.html` (entry), `docs/ortho/`, `docs/libre/`,
-`docs/sw.js`, `docs/bundle/`.
+`docs/sw.js`.
 
 ## License
 

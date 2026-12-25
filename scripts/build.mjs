@@ -5,12 +5,11 @@
 //   docs/libre/       the libre edition (vite.libre.config.js)
 //   docs/scale-comparison/   the Naha and Sapporo comparison
 //   docs/sw.js        retires the older site worker
-//   docs/bundle/      catalogs for pages cached before the authalic bundle
 //
 // The two vite builds own their own subdirectories; this script
 // runs them and then copies the site-root statics.
 import { build } from "vite";
-import { cpSync, rmSync } from "node:fs";
+import { cpSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,7 +32,5 @@ cpSync(
 
 cpSync("index.html", resolve(out, "index.html"));
 cpSync("public/sw.js", resolve(out, "sw.js"));
-rmSync(resolve(out, "bundle"), { recursive: true, force: true });
-cpSync("public/bundle", resolve(out, "bundle"), { recursive: true });
 
 console.log(`Site assembled in ${out}`);

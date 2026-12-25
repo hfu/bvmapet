@@ -10,8 +10,8 @@
 日付の付いた新しいフォルダに置いて参照を切り替える。内容は
 [authalic.md](authalic.md)。
 
-stars の geodetic 束は、古いページ（`docs/bundle/` のカタログ）のために残っている。
-削除は stars 側で、公開サイトの確認と hfu の確認の後に行う。
+古いカタログ（`bundle/`）はサイトから外した。公開サイトは stars の束を参照しない。
+stars 側のファイルの削除は stars で行う。
 
 ## 旧方式（2026-12-14、geodetic）
 
