@@ -13,7 +13,7 @@ const isEqualTiles = params.get("source") === "equaltiles";
 const provider = document.querySelector("#provider");
 const levelLabel = document.querySelector("#level");
 provider.textContent = isEqualTiles ? "EqualTiles" : "地理院 z/x/y";
-document.title = `${params.get("city") === "naha" ? "那覇" : "札幌"} — ${provider.textContent}`;
+document.title = `${params.get("city") === "ishigaki" ? "石垣" : "根室"} — ${provider.textContent}`;
 provider.parentElement.dataset.source = isEqualTiles ? "equaltiles" : "gsi";
 
 const levels = new Set();
@@ -35,7 +35,7 @@ const map = new Map({
 	hash: false,
 	interactive: false,
 	attributionControl: false,
-	center: [141.3544, 43.0621],
+	center: [145.5828, 43.3301],
 	zoom: 12,
 	style: {
 		version: 8,
