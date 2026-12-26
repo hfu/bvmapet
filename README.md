@@ -53,7 +53,7 @@ editions switch regions in the card and by `?region=` (areas by
 
 ## Scale comparison
 
-[Compare Naha and Sapporo at 1:25,000](https://hfu.github.io/bvmapet/scale-comparison/). Each map reports the levels of the tiles it actually reads. The comparison uses GSI z/x/y tiles and the world MLT EqualTiles bundle. The EqualTiles demonstration chooses Norder from the center ground distance measured by ScaleHash.
+[Compare Naha and Sapporo at 1:25,000](https://hfu.github.io/bvmapet/scale-comparison/). Each map reports the levels of the tiles it actually reads. Both rows use the same data, GSI's optimized vector tiles: as z/x/y tiles from GSI, and as an EqualTiles bundle of all Japan made by [mix](https://github.com/dwg7/mix) (one `.equat` file on Source Cooperative, read with the reader in `vendor/equat-reader/`). The EqualTiles demonstration chooses Norder from the center ground distance measured by ScaleHash.
 
 ## Concentration （濃度）
 

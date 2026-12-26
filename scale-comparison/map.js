@@ -2,10 +2,12 @@ import { addProtocol, Map, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { attachScaleHash } from "maplibre-gl-scale-hash";
-import { EqualTilesArchive, Protocol } from "maplibre-gl-equaltiles";
+import { Protocol } from "maplibre-gl-equaltiles";
+import { open } from "../vendor/equat-reader/index.js";
 
 const gsi = "https://cyberjapandata.gsi.go.jp/xyz/optimal_bvmap-v1/";
-const equaltiles = "https://tiles.equaltiles.org/osm-world-base-mlt";
+// GSI's optimized vector tiles of all Japan in EqualTiles form (authalic latitude), made by dwg7/mix.
+const equaltiles = "https://data.source.coop/smartmaps/foil4gr1/mix/bvmap-japan-1.equat";
 const params = new URLSearchParams(location.search);
 const isEqualTiles = params.get("source") === "equaltiles";
 const provider = document.querySelector("#provider");
@@ -67,7 +69,9 @@ async function tileSource(metersPerCssPixel) {
 		return { type: "vector", tiles: ["gsi-zxy://{z}/{x}/{y}"], minzoom: 4, maxzoom: 16 };
 	}
 
-	const catalog = await new EqualTilesArchive(equaltiles).index();
+	const bundle = await open(equaltiles);
+	if (!bundle.usable) throw new Error(bundle.warnings.join("; "));
+	const catalog = bundle.getIndex();
 	const order = groundOrder(metersPerCssPixel, catalog);
 	const protocol = new Protocol({
 		scheme: "comparison",
@@ -101,20 +105,20 @@ map.once("load", async () => {
 		levelLabel.dataset.scale = denominator;
 		levelLabel.dataset.cameraZoom = map.getZoom();
 		map.addSource("tiles", await tileSource(metersPerCssPixel));
-		if (!isEqualTiles) map.addLayer({
+		map.addLayer({
 			id: "land", source: "tiles", "source-layer": "AdmArea", type: "fill",
 			paint: { "fill-color": "#f5f1e6" },
 		});
 		map.addLayer({
-			id: "green", source: "tiles", "source-layer": isEqualTiles ? "landuse" : "TpgphArea", type: "fill",
+			id: "green", source: "tiles", "source-layer": "TpgphArea", type: "fill",
 			paint: { "fill-color": "#dce7d2" },
 		});
 		map.addLayer({
-			id: "water", source: "tiles", "source-layer": isEqualTiles ? "water" : "WA", type: "fill",
+			id: "water", source: "tiles", "source-layer": "WA", type: "fill",
 			filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#a7cde0" },
 		});
 		map.addLayer({
-			id: "roads", source: "tiles", "source-layer": isEqualTiles ? "roads" : "RdCL", type: "line",
+			id: "roads", source: "tiles", "source-layer": "RdCL", type: "line",
 			paint: { "line-color": "#90765e", "line-width": 1 },
 		});
 		map.on("idle", () => {
