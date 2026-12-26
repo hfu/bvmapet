@@ -1,4 +1,5 @@
 import { createWorkerHandler, EqualTilesArchive, LocalBackend } from "maplibre-gl-equaltiles";
+import { open } from "../vendor/equat-reader/index.js";
 
 let fixedArchive;
 
@@ -19,7 +20,8 @@ const handle = createWorkerHandler(
 self.onmessage = ({ data }) => {
 	if (data.type === "comparison-catalog") {
 		const { base, catalog, order } = data;
-		const raw = new EqualTilesArchive(base, { index: catalog });
+		const bundle = open(base);
+		bundle.catch(() => {}); // each readTile below reports it
 		let archive;
 		fixedArchive = (options) => archive ??= new EqualTilesArchive(base, {
 			...options,
@@ -29,7 +31,7 @@ self.onmessage = ({ data }) => {
 			floorMaxTiles: 512,
 			maxSourceTiles: 512,
 			async readTile(face, requestedOrder, ix, iy) {
-				const bytes = await raw.readRaw(face, requestedOrder, ix, iy);
+				const bytes = await (await bundle).getTile(face, requestedOrder, ix, iy, { decompress: true });
 				if (bytes?.length) self.postMessage({
 					type: "comparison-cell",
 					address: `${face}/${requestedOrder}/${ix}/${iy}`,

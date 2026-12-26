@@ -15,6 +15,8 @@ export default defineConfig({
 			const notices = [
 				["MapLibre GL JS", resolve(import.meta.dirname, "node_modules/maplibre-gl/LICENSE.txt")],
 				["maplibre-gl-equaltiles", resolve(dirname(equalTiles), "../LICENSE")],
+				["equat reader", resolve(import.meta.dirname, "vendor/equat-reader/LICENSE")],
+				["PMTiles", resolve(import.meta.dirname, "vendor/equat-reader/LICENSE-pmtiles")],
 				["maplibre-gl-scale-hash", resolve(import.meta.dirname, "node_modules/maplibre-gl-scale-hash/LICENSE")],
 			].map(([name, file]) => name + "\n\n" + readFileSync(file, "utf8"));
 			this.emitFile({ type: "asset", fileName: "THIRD-PARTY-LICENSES.txt", source: notices.join("\n\n") });

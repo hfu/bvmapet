@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>縮尺 1:25,000 で比べる 那覇と札幌 | bvmapet</title>
+<title>縮尺 1:25,000 で比べる 根室と石垣 | bvmapet</title>
 <style>
 * { box-sizing: border-box; }
 body { margin: 0; background: #fff; color: #172c36; font: 17px system-ui, sans-serif; }
@@ -26,21 +26,20 @@ a { color: #155d74; }
 <body>
 <main>
 <header>
-  <h1>縮尺 1:25,000 で比べる 那覇と札幌</h1>
+  <h1>縮尺 1:25,000 で比べる 根室と石垣</h1>
   <p><code>S25000</code> · 画面中心の横方向は両都市とも 7 m/CSS px（標準描画画素 0.28 mm）</p>
 </header>
 <section class="comparison" aria-label="実際に読み込んだタイルの段">
-  <h2>那覇</h2><h2>札幌</h2>
-  <iframe title="那覇・地理院 z/x/y" src="./map.html?city=naha&amp;source=gsi#S25000/26.2124/127.6809"></iframe>
-  <iframe title="札幌・地理院 z/x/y" src="./map.html?city=sapporo&amp;source=gsi#S25000/43.0621/141.3544"></iframe>
-  <iframe title="那覇・EqualTiles" src="./map.html?city=naha&amp;source=equaltiles#S25000/26.2124/127.6809"></iframe>
-  <iframe title="札幌・EqualTiles" src="./map.html?city=sapporo&amp;source=equaltiles#S25000/43.0621/141.3544"></iframe>
+  <h2>根室</h2><h2>石垣</h2>
+  <iframe title="根室・地理院 z/x/y" src="./map.html?city=nemuro&amp;source=gsi#S25000/43.3301/145.5828"></iframe>
+  <iframe title="石垣・地理院 z/x/y" src="./map.html?city=ishigaki&amp;source=gsi#S25000/24.3448/124.1572"></iframe>
+  <iframe title="根室・EqualTiles" src="./map.html?city=nemuro&amp;source=equaltiles#S25000/43.3301/145.5828"></iframe>
+  <iframe title="石垣・EqualTiles" src="./map.html?city=ishigaki&amp;source=equaltiles#S25000/24.3448/124.1572"></iframe>
 </section>
 <footer>
   <span>両行とも Web メルカトルで描画 · 段は実取得タイルから集計</span>
   <a href="https://github.com/gsi-cyberjapan/optimal_bvmap">国土地理院 最適化ベクトルタイル</a>
-  <a href="https://tiles.equaltiles.org/osm-world-base-mlt/index.json">EqualTiles 世界 MLT 束</a>
-  <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+  <span>EqualTiles は同じデータを <a href="https://github.com/dwg7/mix">mix</a> が加工した束</span>
   <a href="./THIRD-PARTY-LICENSES.txt">ライセンス</a>
   <a href="../">bvmapet</a>
 </footer>

@@ -3,7 +3,7 @@
 //   docs/index.html   the entry page (repo-root index.html)
 //   docs/ortho/       the ortho edition (vite.config.js)
 //   docs/libre/       the libre edition (vite.libre.config.js)
-//   docs/scale-comparison/   the Naha and Sapporo comparison
+//   docs/scale-comparison/   the Nemuro and Ishigaki comparison
 //   docs/sw.js        retires the older site worker
 //
 // The two vite builds own their own subdirectories; this script
